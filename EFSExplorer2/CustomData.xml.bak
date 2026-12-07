@@ -1,0 +1,64 @@
+<Root>
+	<!-- 
+	Desc : Descritpion fo Button
+	Oprt: get / set
+	Item_Type: NV / EFS
+	Item_ID: 
+	      NV - NV Item Number ( 1~ )
+	      EFS - Path of EFS file. (ex. /nv/item_files/modem/lte/common/lte_category )
+	 Format:
+      BIN8 : 1Byte(8bit) Bit Format
+      UINT8: Unsigned 1 Byte Decimal Format 
+      INT8 : Signed 1 Byte Decimal Format  1 byte Data type
+      BYTE_HEX : 1Byte HEX Format
+      BIN16	UINT16	INT16	WORD_HEX : 2 Byte Format
+      BIN32	UINT32	INT32	DWORD_HEX : 4 Byte Format
+      BIN64	UINT64	INT64	QWORD_HEX	STRING : 8 Byte Format
+  -->	
+    
+	<IDC_CUSTOM111 Desc="Get IMEI" Oprt="get" Item_Type="NV" Item_ID="550" Format="BYTE_HEX"/>
+	<IDC_CUSTOM112 Desc="Set IMEI" Oprt="set" Item_Type="NV" Item_ID="550" Format="BYTE_HEX"/>
+	<IDC_CUSTOM121 Desc="Get LTE Cat." Oprt="get" Item_Type="EFS" Item_ID="/nv/item_files/modem/lte/common/lte_category" Format="INT8"/>
+	<IDC_CUSTOM122 Desc="Set LTE Cat."  Oprt="set" Item_Type="EFS" Item_ID="/nv/item_files/modem/lte/common/lte_category" Format="INT8"/>
+	<IDC_CUSTOM131 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM132 Desc="Set B"  Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM141 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM142 Desc="Set B"  Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM151 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM152 Desc="Set B"  Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM161 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM162 Desc="Set B"  Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM171 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM172 Desc="Set B"  Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM181 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM182 Desc="Set B"  Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM191 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM192 Desc="Set B"  Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	
+	
+	<IDC_CUSTOM211 Desc="Get IMEI" Oprt="get" Item_Type="NV" Item_ID="550" Format="BYTE_HEX"/>
+	<IDC_CUSTOM212 Desc="Set IMEI" Oprt="set" Item_Type="NV" Item_ID="550" Format="BYTE_HEX"/>
+	<IDC_CUSTOM221 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM222 Desc="Set B"  Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM231 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM232 Desc="Set B"  Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM241 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM242 Desc="Set B"  Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM251 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM252 Desc="Set B"  Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM261 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM262 Desc="Set B"  Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM271 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM272 Desc="Set B"  Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM281 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM282 Desc="Set B"  Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM291 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM292 Desc="Set B"  Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	
+	
+	
+<!-- Data Format Type
+BIN8	UINT8	INT8	BYTE_HEX	BIN16	UINT16	INT16	WORD_HEX	BIN32	UINT32	INT32	DWORD_HEX	BIN64	UINT64	INT64	QWORD_HEX	STRING
+
+-->	
+</Root>

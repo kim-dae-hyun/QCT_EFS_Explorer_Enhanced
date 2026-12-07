@@ -1,0 +1,5 @@
+  
+===================================
+  Disable			0
+  Activate			3
+  Reserved		Etc.		

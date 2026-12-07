@@ -1,0 +1,5 @@
+
+=============================================
+NV_NET_SEL_MODE_PREF_AUTOMATIC		0
+NV_NET_SEL_MODE_PREF_MANUAL			1
+NV_NET_SEL_MODE_PREF_LIMITED_SRV		2

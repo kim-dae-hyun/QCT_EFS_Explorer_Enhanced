@@ -1,0 +1,6 @@
+
+==============================================
+NV_ACQ_ORDER_PREF_AUTOMATIC		0
+NV_ACQ_ORDER_PREF_GSM_WCDMA		1
+NV_ACQ_ORDER_PREF_WCDMA_GSM		2
+

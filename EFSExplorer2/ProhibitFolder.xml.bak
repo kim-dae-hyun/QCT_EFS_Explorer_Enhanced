@@ -1,0 +1,6 @@
+<Root>
+	<Prohibit name="/.efs_private"> </Prohibit>
+	<Prohibit name="/nvm"> </Prohibit>
+	<Prohibit name="/safe"> </Prohibit>
+	<Prohibit name="/system"> </Prohibit>
+<Root>	

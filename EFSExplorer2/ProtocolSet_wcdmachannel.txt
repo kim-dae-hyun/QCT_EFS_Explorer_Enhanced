@@ -1,0 +1,10 @@
+
+====================================================
+FREQ_SCAN_OPRT_1 					0
+FREQ_SCAN_OPRT_2 					1
+FREQ_SCAN_OPRT_3 					2
+FREQ_SCAN_OPRT_4 					3
+FREQ_SCAN_OPRT_PREF				4
+FREQ_SCAN_FULL 						5
+FREQ_SCAN_USER_SELECT			6
+

@@ -1,0 +1,6 @@
+
+==================================================
+NV_SRV_DOMAIN_PREF_CS_ONLY			0
+NV_SRV_DOMAIN_PREF_PS_ONLY			1
+NV_SRV_DOMAIN_PREF_CS_PS				2
+NV_SRV_DOMAIN_PREF_ANY					3

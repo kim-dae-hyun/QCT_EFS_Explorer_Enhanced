@@ -1,0 +1,10 @@
+
+=========== Real Network Recommand Set ===========
+rrc_integrity_enabled				1
+rrc_ciphering_enabled				1
+rrc_fake_security_enabled			0
+
+============== 5515C Recommand Set ==============
+rrc_integrity_enabled				0
+rrc_ciphering_enabled				0
+rrc_fake_security_enabled			1
