@@ -8,16 +8,18 @@
 
 #include "FileView.h"
 
-#define _INTERVAL_FINISH_CHECK 250
-#define _INTERVAL_ABANDON 15000
+#define _INTERVAL_VIRTUAL_PROGRESS 1000
 
 // CScanningPopup 대화 상자입니다.
+
+extern CEvent g_PopUpDlgEvent;
 
 IMPLEMENT_DYNAMIC(CScanningPopup, CDialogEx)
 CScanningPopup::CScanningPopup(CWnd* pParent /*=NULL*/)
 	: CDialogEx(IDD_SCANNING, pParent)
 {
 	pFileView = (CFileView*)pParent;
+	g_PopUpDlgEvent.SetEvent();
 }
 
 CScanningPopup::~CScanningPopup()
@@ -27,33 +29,33 @@ CScanningPopup::~CScanningPopup()
 void CScanningPopup::DoDataExchange(CDataExchange* pDX)
 {
 	CDialogEx::DoDataExchange(pDX);
-	DDX_Control(pDX, IDC_SCANNING_MSG, mEditDisplay);
+	DDX_Control(pDX, IDC_PROGRESS_SCAN, mProgressScan);
 }
 
 
 BEGIN_MESSAGE_MAP(CScanningPopup, CDialogEx)
 	ON_WM_TIMER()
+	ON_MESSAGE(_PROGRESS_UPDATE_, &CScanningPopup::OnProgressUpdate)
+	ON_MESSAGE(_PROGRESS_CLOSE_, &CScanningPopup::OnProgressClose)
+	ON_WM_CLOSE()
 END_MESSAGE_MAP()
 
 
 // CScanningPopup 메시지 처리기입니다.
-
+#define MAX_VALUE_PROGRESS				50
 
 BOOL CScanningPopup::OnInitDialog()
 {
 	CDialogEx::OnInitDialog();
 
-	// TODO:  여기에 추가 초기화 작업을 추가합니다.
-	SetTimer(_DEF_FINISH_CHECK_TIMER, _INTERVAL_FINISH_CHECK, NULL);
-	SetTimer(_DEF_ABANDON_TIMER, _INTERVAL_ABANDON, NULL);
+	SetTimer(_DEF_VIRTUAL_PROGRESS_TIMER, _INTERVAL_VIRTUAL_PROGRESS, NULL);
 
 	CString StrTmp;
 
+	pFileView->HndScannPopupDlg = GetSafeHwnd();
 
-	//StrTmp.Format("Saving %s -->%s ...\r\n Remaind Folder: %d  Saved Item: %d", pFileView->fullpath, pFileView->FolderNameforPC ,0, pFileView->nSavedFile);
-	StrTmp.Format("Scanning..");
-	mEditDisplay.SetWindowText(StrTmp);
-
+	mProgressScan.SetRange(0, MAX_VALUE_PROGRESS);
+	progress = 0;
 	return TRUE;  // return TRUE unless you set the focus to a control
 				  // 예외: OCX 속성 페이지는 FALSE를 반환해야 합니다.
 }
@@ -64,29 +66,13 @@ void CScanningPopup::OnTimer(UINT_PTR nIDEvent)
 	// TODO: 여기에 메시지 처리기 코드를 추가 및/또는 기본값을 호출합니다.
 	CString StrTmp;
 
-	if (nIDEvent == _DEF_FINISH_CHECK_TIMER)
+	if (nIDEvent == _DEF_VIRTUAL_PROGRESS_TIMER)
 	{
-		if (pFileView->ScanningJobFinished)
-		{
-			KillTimer(_DEF_FINISH_CHECK_TIMER);
-			OnOK();
-		}
-		else
-		{
-			mEditDisplay.SetSel(-1);
-			mEditDisplay.ReplaceSel(".");
-		}
-	}
-	else if (nIDEvent == _DEF_ABANDON_TIMER)
-	{
-		KillTimer(_DEF_FINISH_CHECK_TIMER);
-		KillTimer(_DEF_ABANDON_TIMER);
+		SetTimer(_DEF_VIRTUAL_PROGRESS_TIMER, _INTERVAL_VIRTUAL_PROGRESS, NULL);
 		
-		AfxMessageBox("Scanning Device was failed!!", MB_ICONWARNING);
-		OnOK();
-
+		if(progress < MAX_VALUE_PROGRESS)
+			mProgressScan.SetPos(progress++);
 	}
-
 	CDialogEx::OnTimer(nIDEvent);
 }
 
@@ -95,4 +81,27 @@ void CScanningPopup::OnOK()
 {
 	// TODO: 여기에 특수화된 코드를 추가 및/또는 기본 클래스를 호출합니다.
 	CDialogEx::OnOK();
+}
+
+afx_msg LRESULT CScanningPopup::OnProgressUpdate(WPARAM wParam, LPARAM lParam)
+{
+	if (progress < MAX_VALUE_PROGRESS)
+		progress = (progress> (int)(MAX_VALUE_PROGRESS - wParam) ? progress++ : (MAX_VALUE_PROGRESS - wParam));
+	mProgressScan.SetPos(progress);
+	return 0;
+}
+
+
+afx_msg LRESULT CScanningPopup::OnProgressClose(WPARAM wParam, LPARAM lParam)
+{
+	KillTimer(_DEF_VIRTUAL_PROGRESS_TIMER);
+	CDialogEx::OnOK();
+	return 0;
+}
+
+
+void CScanningPopup::OnClose()
+{
+	// TODO: Add your message handler code here and/or call default
+	CDialogEx::OnClose();
 }

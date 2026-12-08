@@ -42,4 +42,6 @@ public:
 	afx_msg void OnBnClickedCustom182();
 	afx_msg void OnBnClickedCustom191();
 	afx_msg void OnBnClickedCustom192();
+	afx_msg void OnBnClickedCustom101();
+	afx_msg void OnBnClickedCustom102();
 };

@@ -20,14 +20,13 @@ public:
 	virtual BOOL OnDrop(CWnd* pWnd, COleDataObject* pDataObject, DROPEFFECT dropEffect, CPoint point);
 	void DropFileFromPC(CTreeCtrl* pTree, CStringArray* Source, HTREEITEM Target);
 	void CreateDummyFile(CTreeCtrl* pTree, CString efsPath);
-	void WriteFileDataFromPC(CTreeCtrl* pTree, CString FileName, CString efsPath);
+	void WriteFileDataFromPC(CTreeCtrl* pTree, CString FileName, CString efsPath, BOOL bPopup);
 	BOOL DeleteDuplicatedItem(CString efsPath);
 	CWinThread *pThreadDumpingPopup;
 	CString CopyedEfsFileName;
 	CString CopyingPCFileName;
 	int CopyingTotalCnt;
-	int CopiedCnt;
-	bool SaveJobFinished;
+	HWND HndCopyingPopupDlg;
 };
 
 

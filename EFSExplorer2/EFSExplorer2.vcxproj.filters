@@ -1,28 +1,28 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="소스 파일">
-      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
-      <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
-    </Filter>
-    <Filter Include="헤더 파일">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hh;hpp;hxx;hm;inl;inc;xsd</Extensions>
-    </Filter>
-    <Filter Include="리소스 파일">
-      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
-      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
-    </Filter>
     <Filter Include="Communication">
       <UniqueIdentifier>{27057daf-f0b6-4c82-a3e9-940892a39005}</UniqueIdentifier>
     </Filter>
     <Filter Include="UI">
       <UniqueIdentifier>{8f19361d-adb5-4c09-b953-3c1baa639253}</UniqueIdentifier>
     </Filter>
-    <Filter Include="소스 파일\NV">
+    <Filter Include="Resource">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="Source">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Source\NV">
       <UniqueIdentifier>{b4c07c3d-5e88-4c43-82c5-163d55d236cf}</UniqueIdentifier>
     </Filter>
-    <Filter Include="헤더 파일\NV">
+    <Filter Include="Header">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;hm;inl;inc;xsd</Extensions>
+    </Filter>
+    <Filter Include="Header\NV">
       <UniqueIdentifier>{35942823-a6f4-4be8-87f1-793af1bf93c1}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
@@ -31,40 +31,31 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="EFSExplorer2.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="stdafx.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="MainFrm.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="EFSExplorer2Doc.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="EFSExplorer2View.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="Resource.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="FileView.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="ViewTree.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="PropertiesWnd.h">
-      <Filter>헤더 파일</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Communication\2dload.h">
-      <Filter>Communication</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Communication\api.h">
-      <Filter>Communication</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Communication\Async.h">
-      <Filter>Communication</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="..\Communication\Comdef.h">
       <Filter>Communication</Filter>
@@ -81,31 +72,10 @@
     <ClInclude Include="..\Communication\EnumSerial.h">
       <Filter>Communication</Filter>
     </ClInclude>
-    <ClInclude Include="..\Communication\ERROR_DEF.h">
-      <Filter>Communication</Filter>
-    </ClInclude>
     <ClInclude Include="..\Communication\Fs_fcntl.h">
       <Filter>Communication</Filter>
     </ClInclude>
-    <ClInclude Include="..\Communication\ftm.h">
-      <Filter>Communication</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Communication\Hs.h">
-      <Filter>Communication</Filter>
-    </ClInclude>
     <ClInclude Include="..\Communication\LGComm.h">
-      <Filter>Communication</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Communication\PacketProcess.h">
-      <Filter>Communication</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Communication\Port.h">
-      <Filter>Communication</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Communication\Queue.h">
-      <Filter>Communication</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Communication\Rex.h">
       <Filter>Communication</Filter>
     </ClInclude>
     <ClInclude Include="..\UI\BtnST.h">
@@ -115,58 +85,49 @@
       <Filter>UI</Filter>
     </ClInclude>
     <ClInclude Include="ComPortDlg.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="HexEdit.h">
-      <Filter>헤더 파일</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Communication\fs_diag_i.h">
-      <Filter>헤더 파일</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Communication\fs_sys_types.h">
-      <Filter>헤더 파일</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Communication\fs_errno.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="DumpingPopup.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="SysUtil.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="DlgTab1.h">
-      <Filter>헤더 파일\NV</Filter>
+      <Filter>Header\NV</Filter>
     </ClInclude>
     <ClInclude Include="DlgTab2.h">
-      <Filter>헤더 파일\NV</Filter>
+      <Filter>Header\NV</Filter>
     </ClInclude>
     <ClInclude Include="DlgTab3.h">
-      <Filter>헤더 파일\NV</Filter>
+      <Filter>Header\NV</Filter>
     </ClInclude>
     <ClInclude Include="ProtocolSetDlg.h">
-      <Filter>헤더 파일\NV</Filter>
+      <Filter>Header\NV</Filter>
     </ClInclude>
     <ClInclude Include="MyDropTarget.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="CopyingPopup.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="OpenningPopup.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="FindItemDlg.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="FindResultDlg.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="ScanningPopup.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="tinyxml2.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="..\Communication\nv_items.h">
       <Filter>Communication</Filter>
@@ -175,59 +136,68 @@
       <Filter>Communication</Filter>
     </ClInclude>
     <ClInclude Include="NVDumpDlg.h">
-      <Filter>헤더 파일\NV</Filter>
+      <Filter>Header\NV</Filter>
     </ClInclude>
     <ClInclude Include="NvDumppingPopup.h">
-      <Filter>헤더 파일\NV</Filter>
+      <Filter>Header\NV</Filter>
     </ClInclude>
     <ClInclude Include="OutputWnd.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="..\Communication\lgit_rf_diag.h">
       <Filter>Communication</Filter>
     </ClInclude>
     <ClInclude Include="FsSelectDlg.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Header</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Communication\fs_sys_types.h">
+      <Filter>Communication</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Communication\fs_diag_i.h">
+      <Filter>Communication</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Communication\fs_errno.h">
+      <Filter>Communication</Filter>
+    </ClInclude>
+    <ClInclude Include="FolderDlg.h">
+      <Filter>Header</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Communication\Port.h">
+      <Filter>Communication</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Communication\CrcLib.h">
+      <Filter>Communication</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="EFSExplorer2.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="stdafx.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="MainFrm.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="EFSExplorer2Doc.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="EFSExplorer2View.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="FileView.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="ViewTree.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="PropertiesWnd.cpp">
-      <Filter>소스 파일</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Communication\Async.cpp">
-      <Filter>Communication</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="..\Communication\Commport.cpp">
       <Filter>Communication</Filter>
     </ClCompile>
     <ClCompile Include="..\Communication\LGComm.cpp">
-      <Filter>Communication</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Communication\PacketProcess.cpp">
-      <Filter>Communication</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Communication\Port.cpp">
       <Filter>Communication</Filter>
     </ClCompile>
     <ClCompile Include="..\UI\BtnST.cpp">
@@ -240,178 +210,190 @@
       <Filter>Communication</Filter>
     </ClCompile>
     <ClCompile Include="ComPortDlg.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="HexEdit.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="DumpingPopup.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="SysUtil.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="DlgTab1.cpp">
-      <Filter>소스 파일\NV</Filter>
+      <Filter>Source\NV</Filter>
     </ClCompile>
     <ClCompile Include="DlgTab2.cpp">
-      <Filter>소스 파일\NV</Filter>
+      <Filter>Source\NV</Filter>
     </ClCompile>
     <ClCompile Include="DlgTab3.cpp">
-      <Filter>소스 파일\NV</Filter>
+      <Filter>Source\NV</Filter>
     </ClCompile>
     <ClCompile Include="ProtocolSetDlg.cpp">
-      <Filter>소스 파일\NV</Filter>
+      <Filter>Source\NV</Filter>
     </ClCompile>
     <ClCompile Include="MyDropTarget.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="CopyingPopup.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="OpenningPopup.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="FindItemDlg.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="FindResultDlg.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="ScanningPopup.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="nv_info_tab.cpp">
-      <Filter>소스 파일\NV</Filter>
+      <Filter>Source\NV</Filter>
     </ClCompile>
     <ClCompile Include="NVDumpDlg.cpp">
-      <Filter>소스 파일\NV</Filter>
+      <Filter>Source\NV</Filter>
     </ClCompile>
     <ClCompile Include="NvDumppingPopup.cpp">
-      <Filter>소스 파일\NV</Filter>
+      <Filter>Source\NV</Filter>
     </ClCompile>
     <ClCompile Include="OutputWnd.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="FsSelectDlg.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="FolderDlg.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Communication\Port.cpp">
+      <Filter>Communication</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Communication\CrcLib.cpp">
+      <Filter>Communication</Filter>
+    </ClCompile>
+    <ClCompile Include="tinyxml2.cpp">
+      <Filter>Source</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="EFSExplorer2.rc">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
     <Image Include="res\file_view.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\file_view_hc.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\class_view.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\class_view_hc.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\fileview.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\fileview_hc.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\classview.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\classview_hc.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\explorer.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\explorer_hc.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\sort.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\sort_hc.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\menuimages.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\menuimages_hc.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\output_wnd.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\output_wnd_hc.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\properties_wnd.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\properties_wnd_hc.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\properties.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\properties_hc.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="UserImages.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\EFSExplorer2Doc.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\EFSExplorer2.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\Toolbar.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\Toolbar256.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\icon1.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\Connect.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\Disconnect.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\bitmap1.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\bitmap2.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\toolbar1.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\port_men.bmp">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\icon_dis.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\icon_con.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
     <Image Include="res\ico00001.ico">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </Image>
   </ItemGroup>
   <ItemGroup>
     <None Include="res\EFSExplorer2.rc2">
-      <Filter>리소스 파일</Filter>
+      <Filter>Resource</Filter>
     </None>
     <None Include="ClassDiagram.cd" />
     <None Include="ClassDiagram1.cd" />

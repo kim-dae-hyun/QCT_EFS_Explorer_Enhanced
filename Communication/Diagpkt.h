@@ -73,7 +73,6 @@ when       who     what, where, why
 #include  "diagcmd.h"
 #include  "nv_items.h"
 //#include  "sio.h"		/* now including this all the time */
-#include  "ftm.h"
 // 예전방식은사용하지 않음...
 //#include  "uipim.h"
 //#include "LGSyncPacket.h"
@@ -107,6 +106,11 @@ when       who     what, where, why
    0006   Added Vocoder PCM and PKT loopback, and Analog IS-55 tests
    0007   New FER data in tagraph packet
 */
+
+#define  RX_ACK 			   0x01			//	No Error
+#define  RX_NAK 			   0x02			//	에러 발생!! 
+#define  RX_CRC_ERR 		   0x03			//	CRC 에러
+
 
 #define DIAG_DIAGVER 0007
 
@@ -1794,23 +1798,6 @@ typedef union mm_int_cmd_type_tag {
    rr_data_ind_T                    rr_data_ind;
 } mm_int_cmd_type_T;
 
-typedef struct {
-
-   q_link_type      link;
-
-   q_link_type		dummy;	// 8byte align 되어 있는 모델이 있으므로 adjust 용으로 추가한다. 
-
-   mm_int_cmd_type_T cmd;
-
-}  mm_cmd_type;
-
-typedef  struct
-{
-  byte			cmd_code;               /* Command code */
-  bool			plmn_avail;
-  byte			plmn_identity[3];
-  mm_cmd_type 		 mm_cmd_message;	//byte mm_cmd_message[82];
-} diag_time_test_req_type;
 
 #define  RRC_MAX_MCC_DIGITS                3
 #define  RRC_MAX_MNC_DIGITS                3
@@ -2100,7 +2087,6 @@ Union of packet types which convey requests from the Diagnostic Monitor to
 typedef union
 {
 	byte                       cmd_code;
-	ftm_pkt_type					ftm;
 	diag_verno_req_type           verno;
 	diag_verstr_req_type         verstr;
 	diag_esn_req_type               esn;
@@ -2193,8 +2179,6 @@ typedef union
 	diag_test_popup_req_type	test_popup;
 #endif
 	mclog_diag_state_query_req_type	mc_diag_req;
-
-	diag_time_test_req_type time_test_req;
 
 	diag_cell_info_req_type cell_info_req;
 	diag_test_mode_req_type   testmode_req;
@@ -3394,22 +3378,3 @@ typedef struct
 #pragma pack()  /* Restore default packing. */
 
 #endif /* DIAGPTK_H  */
-
-
-//-----------------
-//참고하시라... Joe
-/*
-typedef enum {
-	NV_DONE_S,            // Request completed okay
-	NV_BUSY_S,            // Request is queued
-	NV_BADCMD_S,          // Unrecognizable command field
-	NV_FULL_S,            // The NVM is full
-	NV_FAIL_S,            // Command failed, reason other than NVM was full
-	NV_NOTACTIVE_S,       // Variable was not active
-	NV_BADPARM_S,         // Bad parameter in command block
-	NV_READONLY_S,        // Parameter is write-protected and thus read only
-	NV_BADTG_S,           // Item not valid for Target
-	NV_NOMEM_S,           // free memory exhausted
-	NV_NOTALLOC_S         // address is not a valid allocation
-} nv_stat_enum_type;
-*/ //---------------

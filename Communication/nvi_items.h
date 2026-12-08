@@ -1,6 +1,7 @@
 #ifndef NVI_ITEMS_H
 #define NVI_ITEMS_H
 
+#pragma pack(1)
 /*===========================================================================
 
 NVI_ITEMS.H
@@ -119,7 +120,7 @@ typedef struct {
 /*=========================================================================*/
 /* NVM Items Internal Type Definitions.                                    */
 /*=========================================================================*/
-#pragma pack(1)
+
 
 typedef struct {
 	/* Chcksum */
@@ -18427,7 +18428,7 @@ typedef struct {
 } nvi_griffon_tcp_timeout_type;
 #endif
 // Griffon End : shcho TCP/IP Timeout 20160512
-#pragma pack()
+
 
 /*=========================================================================*/
 /* Enumerators of items to access.                                         */
@@ -39785,5 +39786,5 @@ typedef union {
 
 	nvi_device_serial_no_type                        device_serial_no;
 } nvi_item_type;
-
+#pragma pack()
 #endif  /* NVI_ITEMS_H */

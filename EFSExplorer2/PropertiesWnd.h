@@ -64,5 +64,22 @@ public:
 	CMFCPropertyGridProperty* pGroup1;
 	CMFCPropertyGridProperty* pGroup2;
 	int prev_edity_type;
+	virtual BOOL DestroyWindow();
+	CMFCPropertyGridProperty* pName;
+	CMFCPropertyGridProperty* pType;
+	CMFCPropertyGridProperty* pSizeProp;
+	CMFCPropertyGridProperty* pMode;
+	CMFCPropertyGridProperty* pAtime;
+	CMFCPropertyGridProperty* pMtime;
+	CMFCPropertyGridProperty* pCtime;
+
+	CMFCPropertyGridProperty* pName2;
+	CMFCPropertyGridProperty* pType2;
+	CMFCPropertyGridProperty* pSizeProp2;
+	CMFCPropertyGridProperty* pMode2;
+	CMFCPropertyGridProperty* pAtime2;
+	CMFCPropertyGridProperty* pMtime2;
+	CMFCPropertyGridProperty* pCtime2;
+
 };
 

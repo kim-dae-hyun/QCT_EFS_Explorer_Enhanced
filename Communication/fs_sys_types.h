@@ -113,7 +113,7 @@ when          who     what, where, why
 #define FS_MAX_ITERATORS          2
 #define FS_MAX_EXTFS_MOUNTS       3
 
-#define FS_PATH_MAX               300
+#define FS_PATH_MAX               1024
 #define FS_NAME_MAX               100
 #define HFAT_MAX_PATH_UTF16       90
 #define HFAT_MAX_PATH_UTF16_ALLOW 89

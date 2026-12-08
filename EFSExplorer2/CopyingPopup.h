@@ -2,7 +2,10 @@
 
 #include "MyDropTarget.h"
 #include "afxwin.h"
+#include "afxcmn.h"
 // CCopyingPopup 대화 상자입니다.
+
+//#define _DEF_DISPLAY_TIMER	500
 
 class CCopyingPopup : public CDialogEx
 {
@@ -27,5 +30,8 @@ public:
 
 	virtual BOOL OnInitDialog();
 	CEdit mEditDisplay;
-	afx_msg void OnTimer(UINT_PTR nIDEvent);
+	CProgressCtrl mProgress;
+protected:
+	afx_msg LRESULT OnProgressUpdate(WPARAM wParam, LPARAM lParam);
+	afx_msg LRESULT OnProgressClose(WPARAM wParam, LPARAM lParam);
 };

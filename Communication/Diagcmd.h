@@ -302,5 +302,4 @@ typedef enum {
 #define EFS2_DIAG_FILESYSTEM_IMAGE_READ 55 /* Read File System Image.        */
 #define EFS2_DIAG_FILESYSTEM_IMAGE_CLOSE 56 /* Close File System Image.      */
 
-
 #endif  /* DIAGCMD_H */

@@ -62,6 +62,7 @@ BEGIN_MESSAGE_MAP(CHexEdit, CWnd)
 	ON_COMMAND(ID_HEX_EDIT_SELECT_ALL, &CHexEdit::OnEditSelectAll)
 	ON_WM_MOUSEWHEEL()
 //	ON_WM_SIZE()
+ON_WM_TIMER()
 END_MESSAGE_MAP()
 
 
@@ -1325,40 +1326,6 @@ void CHexEdit::OnMouseMove(UINT /*nFlags*/, CPoint point)
 }
 
 // Timer handler used for auto-scrolling
-void CHexEdit::OnTimer(UINT nIDEvent)
-{
-	// If we are in auto-scroll mode
-	if (GetCapture() == this)
-	{
-		if (nIDEvent == (UINT)m_nTimerID)
-		{
-			// Get client rectangle
-			CRect rect;
-			GetClientRect(&rect);
-			// Get mouse position in client coordinates
-			CPoint point;
-			VERIFY(::GetCursorPos(&point));
-			ScreenToClient(&point);
-			if (!rect.PtInRect(point))
-			{
-				int nPosition = OffsetFromPoint(point);
-				// Extend selection if position has changed
-				if (nPosition != m_nPosition)
-					SetCurrPos(nPosition, HEX_SEL_EXTEND);
-			}
-			else
-			{
-				// If mouse re-entered window, stop auto-scroll
-				m_nTimerID = 0;
-			}
-		}
-	}
-	else m_nTimerID = 0;
-
-	// Kill timer if requested
-	if (m_nTimerID == 0)
-		KillTimer(nIDEvent);
-}
 
 // Handle mouse button release
 void CHexEdit::OnLButtonUp(UINT /*nFlags*/, CPoint /*point*/) 
@@ -1622,4 +1589,40 @@ BOOL CHexEdit::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
 void CHexEdit::SetTopPos(int pos)
 {
 	m_nTopPosition = pos;
+}
+
+
+void CHexEdit::OnTimer(UINT_PTR nIDEvent)
+{
+	// If we are in auto-scroll mode
+	if (GetCapture() == this)
+	{
+		if (nIDEvent == (UINT)m_nTimerID)
+		{
+			// Get client rectangle
+			CRect rect;
+			GetClientRect(&rect);
+			// Get mouse position in client coordinates
+			CPoint point;
+			VERIFY(::GetCursorPos(&point));
+			ScreenToClient(&point);
+			if (!rect.PtInRect(point))
+			{
+				int nPosition = OffsetFromPoint(point);
+				// Extend selection if position has changed
+				if (nPosition != m_nPosition)
+					SetCurrPos(nPosition, HEX_SEL_EXTEND);
+			}
+			else
+			{
+				// If mouse re-entered window, stop auto-scroll
+				m_nTimerID = 0;
+			}
+		}
+	}
+	else m_nTimerID = 0;
+
+	// Kill timer if requested
+	if (m_nTimerID == 0)
+		KillTimer(nIDEvent);
 }

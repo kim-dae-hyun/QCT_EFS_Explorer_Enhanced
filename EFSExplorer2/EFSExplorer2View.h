@@ -6,7 +6,7 @@
 #include "MainFrm.h"
 #include "EFSExplorer2Doc.h"
 
-
+#include "ProtocolSetDlg.h"
 #include "HexEdit.h"
 
 #pragma once
@@ -54,7 +54,7 @@ public:
 	afx_msg void OnViewRefresh();
 	CTabCtrl mTabCtrl;
 	CHexEdit	m_HEdit;
-
+	CProtocolSetDlg *pNvDlg;
 
 	virtual void OnInitialUpdate();
 	afx_msg void OnEditCut();

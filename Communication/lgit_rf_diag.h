@@ -1,6 +1,6 @@
 #ifndef DIAG_LGIT_RF_DIAG_H
 #define DIAG_LGIT_RF_DIAG_H
-
+#pragma pack(1)
 typedef enum
 {
   RFDIAG_DEBUG_SCRN_REQ_CMD = 0,
@@ -132,6 +132,9 @@ typedef enum
 #define RFDIAG_BB_VER_LEN 30
 #define RFDIAG_NV_VER_LEN 30
 
+
+
+
 typedef struct 
 {
   char model_code[RFDIAG_MODEL_LEN+1];
@@ -203,6 +206,6 @@ typedef struct
 
 
 
-
+#pragma pack()
 #endif 
 

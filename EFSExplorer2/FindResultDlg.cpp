@@ -6,7 +6,7 @@
 #include "FindResultDlg.h"
 #include "afxdialogex.h"
 #include "MainFrm.h"
-#include "..\Communication\Port.h"
+#include "..\Communication\Diagpkt.h"
 
 // CFindResultDlg 대화 상자입니다.
 
@@ -67,15 +67,12 @@ BOOL CFindResultDlg::OnInitDialog()
 	//m_FileViewImages.Create(IDB_FILE_VIEW, 16, 0, RGB(255, 0, 255));
 	//m_wndFileView.SetImageList(&m_FileViewImages, TVSIL_NORMAL);
 
-	HIMAGELIST himlSmall;
-	HIMAGELIST himlLarge;
-
 	bmp.LoadBitmap(IDB_FILE_VIEW_24);
 	bmp.GetBitmap(&bmpObj);
 	ImgList.Create(16, bmpObj.bmHeight, ILC_COLOR24| ILC_MASK, 4, 16); //이미지 아이콘의 크기를 결정하는듯
 	ImgList.Add(&bmp, RGB(255, 0, 255));  
 	mListFindResult.SetImageList(&ImgList, LVSIL_SMALL);
-	
+	mListFindResult.SetExtendedStyle(LVS_EX_GRIDLINES | LVS_EX_FULLROWSELECT);
 
 	mListFindResult.InsertColumn(0, _T("Path"), LVCFMT_LEFT, 500, -1);
 	mListFindResult.InsertColumn(1, _T("Size"), LVCFMT_LEFT, 56, -1);
@@ -151,7 +148,6 @@ void CFindResultDlg::OnOK()
 void CFindResultDlg::InsertItemWithHITEM(HTREEITEM hItem)
 {
 	int index;
-	HTREEITEM selItem;
 	HTREEITEM current;
 	int nImage;
 	int nSelectedImage;
@@ -181,7 +177,7 @@ void CFindResultDlg::InsertItemWithHITEM(HTREEITEM hItem)
 		StrSize.Format("%d", pProperty->size);
 	else
 	{
-		if(nImage == 2)
+		if(nImage == IMAGE_ICON_FOLDER)
 			StrSize.Format("%d", 0);
 		else
 			StrSize.Format("%d", 2);
@@ -327,7 +323,10 @@ void CFindResultDlg::OnDblclkListFindResult(NMHDR *pNMHDR, LRESULT *pResult)
 		pHItem = (HTREEITEM*)mListFindResult.GetItemData(index);
 		pFileView->m_wndFileView.EnsureVisible(*pHItem);
 		pFileView->m_wndFileView.SelectItem(*pHItem);
-		pFileView->m_wndFileView.OpenFile();
+
+		CString Typestr = mListFindResult.GetItemText(index, 2);
+		if(Typestr =="F")
+			pFileView->m_wndFileView.OpenFile();
 	}
 	*pResult = 0;
 }
@@ -397,3 +396,29 @@ void CFindResultDlg::OnColumnclickListFindResult(NMHDR *pNMHDR, LRESULT *pResult
 	*pResult = 0;
 }
 
+
+BOOL CFindResultDlg::PreTranslateMessage(MSG* pMsg)
+{
+	// TODO: Add your specialized code here and/or call the base class
+	if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN)
+	{
+		// Enter 키가 눌렸을 때 수행할 작업을 여기에 작성합니다.
+		int index = mListFindResult.GetNextItem(-1, LVNI_SELECTED);
+		HTREEITEM* pHItem;
+		if (index >= 0 && index < mListFindResult.GetItemCount()) // 표시된 아이템들중에 클릭시 아래 코드 실행 
+		{
+			CFileView* pFileView = &(((CMainFrame*)AfxGetMainWnd())->m_wndFileView);
+			pHItem = (HTREEITEM*)mListFindResult.GetItemData(index);
+			pFileView->m_wndFileView.EnsureVisible(*pHItem);
+			pFileView->m_wndFileView.SelectItem(*pHItem);
+
+			CString Typestr = mListFindResult.GetItemText(index, 2);
+			if (Typestr == "F")
+				pFileView->m_wndFileView.OpenFile();
+		}
+
+		// TRUE를 반환하여 기본 Enter 키 처리를 방지합니다.
+		return TRUE;
+	}
+	return CDialogEx::PreTranslateMessage(pMsg);
+}

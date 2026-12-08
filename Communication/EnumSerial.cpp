@@ -31,6 +31,9 @@
 // For MFC
 #include "stdafx.h"
 
+#pragma comment(lib, "Setupapi.lib")
+
+
 // The next 3 includes are needed for serial port enumeration
 #include <objbase.h>
 #include <initguid.h>
@@ -45,7 +48,7 @@ DEFINE_GUID(GUID_CLASS_COMPORT, 0x86e0d1e0L, 0x8089, 0x11d0, 0x9c, 0xe4, \
 			0x08, 0x00, 0x3e, 0x30, 0x1f, 0x73);
 #endif
 
-/* MCCI 드라이버 GUID, kys, 2003.02.06 */
+/* MCCI μa¶oAI¹o GUID, kys, 2003.02.06 */
 #ifndef GUID_MCCI_DIAG_PORT
 DEFINE_GUID(GUID_MCCI_DIAG_PORT, 0xd17617d3, 0x4abd, 0x474c, 0x89, 0xbf, \
 			0x45, 0x5f, 0x14, 0x80, 0x5f, 0x43);

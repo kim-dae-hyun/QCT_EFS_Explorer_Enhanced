@@ -1,6 +1,7 @@
 #pragma once
 #include "FileView.h"
 #include "afxwin.h"
+#include "afxcmn.h"
 
 
 // CScanningPopup 대화 상자입니다.
@@ -25,7 +26,14 @@ protected:
 public:
 	virtual BOOL OnInitDialog();
 	afx_msg void OnTimer(UINT_PTR nIDEvent);
-	CEdit mEditDisplay;
 	CFileView *pFileView;
 	virtual void OnOK();
+	CProgressCtrl mProgressScan;
+	int progress;
+
+protected:
+	afx_msg LRESULT OnProgressUpdate(WPARAM wParam, LPARAM lParam);
+	afx_msg LRESULT OnProgressClose(WPARAM wParam, LPARAM lParam);
+public:
+	afx_msg void OnClose();
 };

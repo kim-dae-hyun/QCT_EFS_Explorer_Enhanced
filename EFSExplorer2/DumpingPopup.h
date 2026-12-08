@@ -1,6 +1,7 @@
 #pragma once
 #include "FileView.h"
 #include "afxwin.h"
+#include "afxcmn.h"
 
 // DumpingPopup 대화 상자입니다.
 
@@ -22,9 +23,13 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 public:
-	afx_msg void OnTimer(UINT_PTR nIDEvent);
 	virtual BOOL OnInitDialog();
 	CFileView *pFileView;
 	CEdit mEditDisplay;
 	afx_msg void OnClose();
+	CProgressCtrl mProgress;
+	int progress;
+protected:
+	afx_msg LRESULT OnProgressUpdate(WPARAM wParam, LPARAM lParam);
+	afx_msg LRESULT OnProgressClose(WPARAM wParam, LPARAM lParam);
 };

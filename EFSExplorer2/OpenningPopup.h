@@ -27,4 +27,5 @@ public:
 	afx_msg void OnTimer(UINT_PTR nIDEvent);
 	CViewTree *pCViewTree;
 	CString DispMsg;
+	int nCnt;
 };

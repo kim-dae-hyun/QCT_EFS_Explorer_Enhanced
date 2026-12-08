@@ -42,7 +42,7 @@ public:
 	void CloseDirHandle();
 	CWinXPButtonST m_bnt_connect;
 	void FlatButtonStyleInit();
-	afx_msg void OnBnClickedConnect2();
+	afx_msg void OnBnClickedConnect();
 	afx_msg void OnDropdownComboComport();
 	afx_msg void OnBnClickedScanBtnModem();
 	afx_msg void OnBnClickedScanBtnApp();

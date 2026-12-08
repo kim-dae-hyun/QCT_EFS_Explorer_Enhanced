@@ -20,8 +20,9 @@
 
 #include "..\Communication\EnumSerial.h"
 #include "..\Communication\Port.h"
-#include "..\Communication\PacketProcess.h"
+#include "..\Communication\Diagpkt.h"
 #include "..\Communication\Fs_fcntl.h"
+
 extern CPort	m_Port;
 extern diag_req_type	Request;
 extern diag_rsp_type	Response;
@@ -43,14 +44,18 @@ END_MESSAGE_MAP()
 CEFSExplorer2Doc::CEFSExplorer2Doc()
 {
 	// TODO: 여기에 일회성 생성 코드를 추가합니다.
-	buffer = new unsigned char[0xFFFF];
+	//buffer = new unsigned char[0xFFFF];
 	buf_len = 0;
-
+	buffer = NULL;
 }
 
 CEFSExplorer2Doc::~CEFSExplorer2Doc()
 {
-	delete []buffer;
+	if (buffer)
+	{
+		delete[]buffer;
+		buffer = NULL;
+	}
 }
 
 BOOL CEFSExplorer2Doc::OnNewDocument()
@@ -157,16 +162,14 @@ void CEFSExplorer2Doc::FileSave()
 {
 	int seq_num = 0;
 	int nRet = 0;
-	int sent_size;
 	int pkt_len;
 	uint32 fd;
 	uint32 offset;
 	int32 bytes_left;
 	int32 req_write_len;
-
 	if (!m_Port.m_SerialComm.GetOpenFlag())
 	{
-		AfxMessageBox("Comport is not ppened yet. First Connect Comport!", MB_ICONWARNING);
+		m_Port.m_SerialComm.DispError();
 		return;
 	}
 	if (CStrOpenedPath.IsEmpty())
@@ -194,7 +197,7 @@ void CEFSExplorer2Doc::FileSave()
 		memcpy(Request.efs2_req.write.data, buffer+ offset, req_write_len);
 		pkt_len = req_write_len + FPOS(efs2_diag_write_req_type, data);
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 		{
@@ -244,7 +247,7 @@ void CEFSExplorer2Doc::FileSave()
 
 	memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F)
 	{
@@ -284,7 +287,7 @@ void CEFSExplorer2Doc::FileSave()
 
 			memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-			nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+			nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 			if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F)
 			{
@@ -311,7 +314,7 @@ void CEFSExplorer2Doc::CloseFileHandle(int fd)
 	Request.efs2_req.hdr.subsys_cmd_code = EFS2_DIAG_CLOSE;
 	Request.efs2_req.close.fd = fd;
 	int pkt_len = sizeof(efs2_diag_close_req_type);
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 }
 
 
@@ -327,7 +330,7 @@ unsigned int CEFSExplorer2Doc::OpenFileHander(CString CurPath, unsigned int ofla
 	int pkt_len = FPOS(efs2_diag_open_req_type, path) + CurPath.GetLength()+1; // sizeof(efs2_diag_open_req_type);
 	memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 	{
@@ -357,4 +360,6 @@ void CEFSExplorer2Doc::OnCopyFullPath()
 	EmptyClipboard();
 	SetClipboardData(CF_TEXT, hGlobal);
 	CloseClipboard();
+    GlobalFree(hGlobal);
+	
 }

@@ -51,10 +51,11 @@ when       who     what, where, why
                          STANDARD TYPES
 ---------------------------------------------------------------------------*/
 
-typedef  BYTE           byte;        /* Unsigned 8  bit value type. */
-typedef  WORD           word;        /* Unsigned 16 bit value type. */
-typedef  DWORD          dword;       /* Unsigned 32 bit value type. */
+typedef  unsigned char           byte;        /* Unsigned 8  bit value type. */
+typedef  unsigned short           word;        /* Unsigned 16 bit value type. */
 typedef  unsigned char      boolean;     /* Boolean value type. */
+typedef  unsigned int      UINT;     /* Unsigned 32bit value type*/
+typedef		int				COMM_PORT;
 
 typedef  unsigned long int  uint32;      /* Unsigned 32 bit value */
 typedef  unsigned short     uint16;      /* Unsigned 16 bit value */
@@ -99,7 +100,7 @@ typedef enum {BYTET,WORDT,DWORDT,INT1,INT2,INT4,
 #define  MAX( x, y ) ( ((x) > (y)) ? (x) : (y) )
 #define  MIN( x, y ) ( ((x) < (y)) ? (x) : (y) )
 #define FPOS( type, field ) \
-  /*lint -e545 */   ( (word) &(( type *) 0)-> field )   /*lint +e545 */
+  /*lint -e545 */   ( (int) &(( type *) 0)-> field )   /*lint +e545 */
 #define FSIZ( type, field ) sizeof( ((type *) 0)->field )
 #define  FLIPW( ray ) ( (((word) (ray)[0]) * 256) + (ray)[1] )
 #define  FLOPW( ray, val ) \
@@ -120,20 +121,7 @@ typedef enum {BYTET,WORDT,DWORDT,INT1,INT2,INT4,
                        ((c) >= 'A' && (c) <= 'F') ||\
                        ((c) >= 'a' && (c) <= 'f') )
 #define  INC_SAT( val )  val = ((val)+1 > (val)) ? (val)+1 : (val)
-
-
-#endif  /* COMDEF_H */
-#ifdef _lint    /* get lint to 'know' the parameter is accessed */
-
-#define  INTLOCK_SAV(sav_var)   sav_var = 1
-#define  INTFREE_SAV(sav_var)   sav_var = sav_var + 1
-
-#else
-
-#define  INTLOCK_SAV( sav_var )  _asm {_asm pushf  _asm pop sav_var _asm cli }
-#define  INTFREE_SAV( sav_var )  _asm { _asm push sav_var _asm popf }
 typedef unsigned __int64 uint64;
 typedef __int64 int64;
-//typedef unsigned long uint64[2];
-//typedef signed long int64[2];
-#endif
+
+#endif  /* COMDEF_H */

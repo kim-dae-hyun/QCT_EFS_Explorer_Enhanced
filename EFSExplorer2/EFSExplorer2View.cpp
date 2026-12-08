@@ -21,8 +21,9 @@
 
 #include "..\Communication\EnumSerial.h"
 #include "..\Communication\Port.h"
-#include "..\Communication\PacketProcess.h"
+#include "..\Communication\Diagpkt.h"
 #include "..\Communication\Fs_fcntl.h"
+
 extern CPort	m_Port;
 extern diag_req_type	Request;
 extern diag_rsp_type	Response;
@@ -112,6 +113,7 @@ void CEFSExplorer2View::OnInitialUpdate()
 	
 	mTabCtrl.Create( CMFCTabCtrl::STYLE_FLAT | WS_VISIBLE | WS_TABSTOP , rect, this, 0);
 	mTabCtrl.SetFont(pFont);
+	delete pFont;
 //	mTabCtrl.Create(CMFCTabCtrl::STYLE_FLAT, rect, this, 0);
 	//mTabCtrl.InsertItem(0, "");
 //	mTabCtrl.InsertTab(this, "", -1);
@@ -128,7 +130,6 @@ void CEFSExplorer2View::OnInitialUpdate()
 	//m_HEdit.Create("EDIT","", WS_CHILD | WS_VISIBLE | WS_BORDER| WS_TABSTOP| WS_VSCROLL| ES_AUTOVSCROLL, rect, this, 0);
 //	RECT adjrect;
 
-#if 1
 	//myEdit.Create(WS_CHILD | WS_VISIBLE, CRect(0, 0, 0, 0), &mTabCtrl, 1);
 	//myEdit.SetWindowText(_T("Edit 1"));
 	//mTabCtrl.AddTab(&m_HEdit, _T("1111111111"), 0, FALSE);
@@ -139,20 +140,9 @@ void CEFSExplorer2View::OnInitialUpdate()
 	m_HEdit.SetInsertMode(FALSE);
 	m_HEdit.ShowAllAscii(FALSE);
 	m_HEdit.ShowWindow(SW_SHOW);
+
+	pNvDlg = NULL;
 		
-#endif
-	//mTabCtrl.AddTab(&m_HEdit, _T("aaa"), 1, FALSE);
-//	mTabCtrl.EnableActiveTabCloseButton();
-	//m_HEdit.SetWindowPos(NULL, 20, GAP_HIGHT, trect.Width() - 30, trect.Height() - GAP_HIGHT -1, WS_CHILD | WS_VISIBLE | WS_BORDER | WS_TABSTOP | WS_VSCROLL | ES_AUTOVSCROLL);
-	//::MoveWindow(m_HEdit.GetSafeHwnd(), 0, 200, trect.Width() - 30, trect.Height() - GAP_HIGHT - 1, TRUE);
-
-	//
-	//m_HEdit.Create("EDIT", "", 0x50810000, rect, this, 0);
-
-//	mTabCtrl.ShowWindow(SW_SHOW);
-//	m_TEdit.Create(ES_MULTILINE | WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_BORDER | ES_NOHIDESEL, rect, this, 1);
-
-//	m_TEdit.ShowWindow(SW_SHOW);
 }
 
 // CEFSExplorer2View 그리기
@@ -311,10 +301,9 @@ void CEFSExplorer2View::OnFileSave()
 	// TODO: 여기에 명령 처리기 코드를 추가합니다.
 	CEFSExplorer2Doc* pDoc = GetDocument();
 	CString CStrTemp;
-
 	if (!m_Port.m_SerialComm.GetOpenFlag())
 	{
-		AfxMessageBox("Comport is not ppened yet. First Connect Comport!", MB_ICONWARNING);
+		m_Port.m_SerialComm.DispError();
 		return;
 	}
 
@@ -346,8 +335,9 @@ void CEFSExplorer2View::OnFileSave()
 void CEFSExplorer2View::OnOpenNVDlg()
 {
 	CProtocolSetDlg dlg;
+	pNvDlg = &dlg;
 	dlg.DoModal();
-
+	pNvDlg = NULL;
 }
 
 void CEFSExplorer2View::OnSize(UINT nType, int cx, int cy)
@@ -405,7 +395,7 @@ void CEFSExplorer2View::OnFileSaveAs()  // PC에 열린 파일 파일 저장하기
 	CString selPcPath = dlg.GetPathName();
 
 	CFile cf;
-	if (!cf.Open(selPcPath, CFile::modeCreate | CFile::modeWrite))
+	if (!cf.Open(selPcPath, CFile::modeRead | CFile::modeWrite))
 	{
 		CString msg;
 		msg.Format("%s could not be created!", selPcPath);

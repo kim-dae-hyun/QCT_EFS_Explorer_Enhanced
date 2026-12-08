@@ -46,6 +46,9 @@ END_MESSAGE_MAP()
 /////////////////////////////////////////////////////////////////////////////
 // CResourceViewBar 메시지 처리기
 
+#define FILE_ENTRY_TABLE_HELP	_T("Entry Type: Regular File(0), Dir(1), Link(2), IMVBL(3), Item File(15)")
+#define MODE_ENTRY_TABLE_HELP	_T("S_IFIFO(0x1000) S_IFCHR(0x2000) S_IFDIR:0x4000 S_IFBLK(0x6000) S_IFREG:0x8000 S_IFLNK(0xA000) S_IFSOCK(0xC000) S_IFITM(0xE000)"
+
 void CPropertiesWnd::AdjustLayout()
 {
 	if (GetSafeHwnd () == NULL || (AfxGetMainWnd() != NULL && AfxGetMainWnd()->IsIconic()))
@@ -169,31 +172,31 @@ void CPropertiesWnd::InitPropList()
 
 	pGroup1 = new CMFCPropertyGridProperty(_T("Selected"));
 
-	CMFCPropertyGridProperty* pName = new CMFCPropertyGridProperty(_T("Name"), (_variant_t)"", _T(""));
+	pName = new CMFCPropertyGridProperty(_T("Name"), (_variant_t)"", _T(""));
 	pName->AllowEdit(FALSE);
 	pGroup1->AddSubItem(pName);
 
-	CMFCPropertyGridProperty* pType = new CMFCPropertyGridProperty(_T("Entry Type"), (_variant_t)"File(0)", _T("Entry Type: File(0), Dir(1), Link(2), IMVBL(3), Unknown(15)"));
+	pType = new CMFCPropertyGridProperty(_T("Entry Type"), (_variant_t)"Regular File(0)", FILE_ENTRY_TABLE_HELP);
 	pType->AllowEdit(FALSE);
 	pGroup1->AddSubItem(pType);
 
-	CMFCPropertyGridProperty* pSizeProp = new CMFCPropertyGridProperty(_T("Size"), (_variant_t)0, _T("In case of Directory, it means the number of files"));
+	pSizeProp = new CMFCPropertyGridProperty(_T("Size"), (_variant_t)"0", _T("In case of Directory, it means the number of files"));
 	pSizeProp->AllowEdit(FALSE);
 	pGroup1->AddSubItem(pSizeProp);
 
-	CMFCPropertyGridProperty* pMode = new CMFCPropertyGridProperty(_T("Mode"), (_variant_t)"0x0000", _T("S_IFREG:0x8000 S_IFDIR:0x4000 S_IFCHR:0x2000"));
+	pMode = new CMFCPropertyGridProperty(_T("Mode"), (_variant_t)"0x0000", MODE_ENTRY_TABLE_HELP));
 	pMode->AllowEdit(FALSE);
 	pGroup1->AddSubItem(pMode);	
 
-	CMFCPropertyGridProperty* pAtime = new CMFCPropertyGridProperty(_T("Accessed Time"), (_variant_t)"0000.00.00 (00:00:00)", _T("Accessed Time"));
+	pAtime = new CMFCPropertyGridProperty(_T("Accessed Time"), (_variant_t)"0000.00.00 (00:00:00)", _T("Accessed Time"));
 	pAtime->AllowEdit(FALSE);
 	pGroup1->AddSubItem(pAtime);
 
-	CMFCPropertyGridProperty* pMtime = new CMFCPropertyGridProperty(_T("Modifid Time"), (_variant_t)"0000.00.00 (00:00:00)", _T("Modifid Time"));
+	pMtime = new CMFCPropertyGridProperty(_T("Modifid Time"), (_variant_t)"0000.00.00 (00:00:00)", _T("Modifid Time"));
 	pMtime->AllowEdit(FALSE);
 	pGroup1->AddSubItem(pMtime);
 
-	CMFCPropertyGridProperty* pCtime = new CMFCPropertyGridProperty(_T("Created Time"), (_variant_t)"0000.00.00 (00:00:00)", _T("Created Time"));
+	pCtime = new CMFCPropertyGridProperty(_T("Created Time"), (_variant_t)"0000.00.00 (00:00:00)", _T("Created Time"));
 	pCtime->AllowEdit(FALSE);
 	pGroup1->AddSubItem(pCtime);
 		
@@ -207,15 +210,15 @@ void CPropertiesWnd::InitPropList()
 	pGroup2->AddSubItem(pName2);
 
 
-	CMFCPropertyGridProperty* pType2 = new CMFCPropertyGridProperty(_T("Entry Type"), (_variant_t)"File(0)", _T("Entry Type: File(0), Dir(1), Link(2), IMVBL(3), Unknown(15)"));
+	CMFCPropertyGridProperty* pType2 = new CMFCPropertyGridProperty(_T("Entry Type"), (_variant_t)"Regular File(0)", FILE_ENTRY_TABLE_HELP);
 	pType2->AllowEdit(FALSE);
 	pGroup2->AddSubItem(pType2);
 
-	CMFCPropertyGridProperty* pSizeProp2 = new CMFCPropertyGridProperty(_T("Size"), (_variant_t)0, _T("In case of Directory, it means the number of files"));
+	CMFCPropertyGridProperty* pSizeProp2 = new CMFCPropertyGridProperty(_T("Size"), (_variant_t)"0", _T("In case of Directory, it means the number of files"));
 	pSizeProp2->AllowEdit(FALSE);
 	pGroup2->AddSubItem(pSizeProp2);
 
-	CMFCPropertyGridProperty* pMode2 = new CMFCPropertyGridProperty(_T("Mode"), (_variant_t)"0x0000", _T("S_IFREG:0x8000 S_IFDIR:0x4000 S_IFCHR:0x2000"));
+	CMFCPropertyGridProperty* pMode2 = new CMFCPropertyGridProperty(_T("Mode"), (_variant_t)"0x0000", MODE_ENTRY_TABLE_HELP));
 	pMode2->AllowEdit(FALSE);
 	pGroup2->AddSubItem(pMode2);
 
@@ -289,4 +292,27 @@ void CPropertiesWnd::OnSelendokComboEditType()
 	}
 
 	prev_edity_type = selitem;
+}
+
+BOOL CPropertiesWnd::DestroyWindow()
+{
+	// TODO: Add your specialized code here and/or call the base class
+	delete pCtime;
+	delete pMtime;
+	delete pAtime;
+	delete pMode;
+	delete pSizeProp;
+	delete pType;
+	delete pName;
+	delete pGroup1;
+
+	delete pCtime2;
+	delete pMtime2;
+	delete pAtime2;
+	delete pMode2;
+	delete pSizeProp2;
+	delete pType2;
+	delete pName2;
+	delete pGroup2;
+	return CDockablePane::DestroyWindow();
 }

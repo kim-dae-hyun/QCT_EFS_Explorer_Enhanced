@@ -24,6 +24,8 @@ public:
 	void OnChangeVisualStyle();
 private:
 	HACCEL m_accelerators_key;
+	int m_put_sequence_number;
+	int m_get_sequence_number;
 // 특성입니다.
 protected:
 
@@ -94,5 +96,8 @@ public:
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
 	void DumpAllItem();
 	BOOL bCanceledByUser;
+	HWND HndScannPopupDlg;
+	HWND HndDumpingPopupDlg;
+	CString PrevFolder;
 };
 

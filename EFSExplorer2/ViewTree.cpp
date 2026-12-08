@@ -10,7 +10,7 @@
 
 #include "..\Communication\EnumSerial.h"
 #include "..\Communication\Port.h"
-#include "..\Communication\PacketProcess.h"
+#include "..\Communication\Diagpkt.h"
 #include "..\Communication\Fs_fcntl.h"
 
 #include "SysUtil.h"
@@ -139,15 +139,19 @@ void CViewTree::OnTvnItemexpanding(NMHDR *pNMHDR, LRESULT *pResult)
 {
 	LPNMTREEVIEW pNMTreeView = reinterpret_cast<LPNMTREEVIEW>(pNMHDR);
 	// TODO: 여기에 컨트롤 알림 처리기 코드를 추가합니다.
-
 	if (!m_Port.m_SerialComm.GetOpenFlag())
 	{
 	//	CComPortDlg dlg;
-		//AfxMessageBox("Comport is not ppened yet. First Connect Comport!", MB_ICONWARNING);
+		//m_Port.m_SerialComm.DispError();
+
 	//	dlg.DoModal();
 	}
+
 	if (!m_Port.m_SerialComm.GetOpenFlag())
+	{
+		*pResult = 0;
 		return;
+	}
 
 	*pResult = 0;
 	return;
@@ -161,7 +165,7 @@ void CViewTree::OnTvnItemexpanding(NMHDR *pNMHDR, LRESULT *pResult)
 
 		GetItemImage(hItem, nImage, nSelectedImage);
 
-		if (nImage == 0) //Folder 인 경우..
+		if (nImage == IMAGE_ICON_FOLDER) //Folder 인 경우..
 		{
 			CreateChildTree(hItem);
 		}
@@ -171,14 +175,12 @@ void CViewTree::OnTvnItemexpanding(NMHDR *pNMHDR, LRESULT *pResult)
 	}
 	*/
 }
-
 void CViewTree::CreateChildTree(HTREEITEM hItem)
 {
-	CTreeCtrl aa;
 	int i, j;
 	bool bMatched = FALSE;
 
-	CString				strFullName;
+	CString	strFullName;
 	CString fullpath;
 	CString StrTemp;
 
@@ -212,7 +214,7 @@ void CViewTree::CreateChildTree(HTREEITEM hItem)
 		}
 	}
 
-	int numItem= GetCurrentItemsWithProperty(fullpath, &strFolderList, &strFileList,&strLinkList, &FolderPropertyDB, &FilePropertyDB);
+	int numItem= GetCurrentItemsWithProperty(fullpath, strFolderList, strFileList, strLinkList, FolderPropertyDB, FilePropertyDB);
 
 	if (numItem == -1)
 	{	
@@ -235,7 +237,6 @@ void CViewTree::CreateChildTree(HTREEITEM hItem)
 				break;
 			}
 		}
-
 		if (bMatched)
 		{
 			hTreeItem = InsertItem(strFolderList.GetAt(i), 3/* nImage */, 3/* nSelectedImage */, hItem, TVI_LAST);
@@ -251,7 +252,12 @@ void CViewTree::CreateChildTree(HTREEITEM hItem)
 
 	for (i = 0; i < strFileList.GetSize(); i++) {
 		//	hChild = InsertFolder(strFileList.GetAt(i), hItem, imageIndex);
-		hTreeItem = InsertItem(strFileList.GetAt(i), 2/* nImage */, 2/* nSelectedImage */, hItem, TVI_LAST);
+		efs2_diag_readdir_rsp_type *pReadDirProperty;
+		pReadDirProperty = (efs2_diag_readdir_rsp_type*)FilePropertyDB.GetAt(i);
+		if (pReadDirProperty->entry_type == 2) // Link
+			hTreeItem = InsertItem(strFileList.GetAt(i), 1/* nImage */, 1/* nSelectedImage */, hItem, TVI_LAST);
+		else
+			hTreeItem = InsertItem(strFileList.GetAt(i), 2/* nImage */, 2/* nSelectedImage */, hItem, TVI_LAST);
 		SetItemData(hTreeItem, FilePropertyDB.GetAt(i));
 	}
 
@@ -273,7 +279,7 @@ void CViewTree::TreeCtrlRefresh(CString CurPath)
 
 }
 
-int CViewTree::GetCurrentItemsWithProperty(CString CurPath, CStringArray *pArraySubDir, CStringArray *pArraySubFile, CStringArray *pArraySubLink, CArray <int, int&> *pFolderPropertyDB, CArray<int, int&> *pFilePropertyDB)
+int CViewTree::GetCurrentItemsWithProperty(CString CurPath, CStringArray &ArraySubDir, CStringArray &ArraySubFile, CStringArray &pArraySubLink, CArray <int, int&> &FolderPropertyDB, CArray<int, int&> &FilePropertyDB)
 {
 	int nRet = 0;
 	CString Cresult, Ctemp;
@@ -299,7 +305,7 @@ int CViewTree::GetCurrentItemsWithProperty(CString CurPath, CStringArray *pArray
 		int pkt_len = sizeof(efs2_diag_readdir_req_type);
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, TRUE);
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 		{
@@ -310,11 +316,13 @@ int CViewTree::GetCurrentItemsWithProperty(CString CurPath, CStringArray *pArray
 		{
 			if (Response.efs2_rsp.readdir.entry_type == FS_DIAG_FTYPE_DIR)
 			{
-				pArraySubDir->Add(Response.efs2_rsp.readdir.entry_name);
+				ArraySubDir.Add(Response.efs2_rsp.readdir.entry_name);
 				pProperty = new efs2_diag_readdir_rsp_type;
-				*pProperty = Response.efs2_rsp.readdir;
-				pFolderPropertyDB->Add((int&)pProperty);
-
+				if (pProperty)
+				{
+					*pProperty = Response.efs2_rsp.readdir;
+					FolderPropertyDB.Add((int&)pProperty);
+				}
 				//efs2_diag_readdir_rsp_type
 				//				pFolderPropertyDB[0] = Response.efs2_rsp.readdir;
 
@@ -323,10 +331,13 @@ int CViewTree::GetCurrentItemsWithProperty(CString CurPath, CStringArray *pArray
 			//			pArraySubFile->Add(Response.efs2_rsp.readdir.entry_name);
 			else// if (Response.efs2_rsp.readdir.entry_type == FS_DIAG_FTYPE_LINK)
 			{
-				pArraySubFile->Add(Response.efs2_rsp.readdir.entry_name);
+				ArraySubFile.Add(Response.efs2_rsp.readdir.entry_name);
 				pProperty = new efs2_diag_readdir_rsp_type;
-				*pProperty = Response.efs2_rsp.readdir;
-				pFilePropertyDB->Add((int&)pProperty);
+				if (pProperty)
+				{
+					*pProperty = Response.efs2_rsp.readdir;
+					FilePropertyDB.Add((int&)pProperty);
+				}
 			}
 			seq_num++;
 		}
@@ -365,7 +376,7 @@ int CViewTree::GetCurrentItemsName(CString CurPath, CStringArray *pArraySubDir, 
 		int pkt_len = sizeof(efs2_diag_readdir_req_type);
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 		{
@@ -407,7 +418,7 @@ int CViewTree::GetCurrentItemsName(CString CurPath, CStringArray *pArraySubDir, 
 
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F)
@@ -458,7 +469,7 @@ int CViewTree::GetCurrentItemsName(CString CurPath, CStringArray *pArraySubDir, 
 		int pkt_len = sizeof(efs2_diag_readdir_req_type);
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, TRUE);
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 		{
@@ -467,6 +478,18 @@ int CViewTree::GetCurrentItemsName(CString CurPath, CStringArray *pArraySubDir, 
 		}
 		if (Response.efs2_rsp.readdir.diag_errno == ENOERR && Response.efs2_rsp.readdir.entry_name[0] != NULL)
 		{
+			char temp_name[FS_PATH_MAX];
+			strcpy_s(temp_name, FS_PATH_MAX, Response.efs2_rsp.readdir.entry_name);
+			int j = 0;
+			memset(Response.efs2_rsp.readdir.entry_name, 0x00, FS_PATH_MAX);
+			for (int i = 0; i < (int)strlen(temp_name); i++)
+			{
+				unsigned char c = (unsigned char)temp_name[i];
+				if (c < 0x20)
+					continue;
+				Response.efs2_rsp.readdir.entry_name[j++] = c;
+			}
+
 			if (Response.efs2_rsp.readdir.entry_type == FS_DIAG_FTYPE_DIR)
 				pArraySubDir->Add(ParentPath + "/" + Response.efs2_rsp.readdir.entry_name);
 			else
@@ -500,7 +523,7 @@ int CViewTree::GetCurrentItemsName(CString CurPath, CStringArray *pArraySubDir, 
 
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F)
@@ -552,7 +575,7 @@ int CViewTree::GetCurrentDirNames(CString CurPath, CStringArray *pArraySubDir, C
 		int pkt_len = sizeof(efs2_diag_readdir_req_type);
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 		{
@@ -585,7 +608,7 @@ int CViewTree::GetCurrentDirNames(CString CurPath, CStringArray *pArraySubDir, C
 
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F)
@@ -637,7 +660,7 @@ int CViewTree::GetCurrentDirNames(CString CurPath, CStringArray *pArraySubDir)
 		int pkt_len = sizeof(efs2_diag_readdir_req_type);
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 		{
@@ -670,7 +693,7 @@ int CViewTree::GetCurrentDirNames(CString CurPath, CStringArray *pArraySubDir)
 
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F)
@@ -723,7 +746,7 @@ int CViewTree::GetCurrentFileNames(CString CurPath, CStringArray *pArraySubDir)
 		int pkt_len = sizeof(efs2_diag_readdir_req_type);
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 		{
@@ -754,7 +777,7 @@ int CViewTree::GetCurrentFileNames(CString CurPath, CStringArray *pArraySubDir)
 
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F)
@@ -809,7 +832,7 @@ int CViewTree::GetCurrentFileNames(CString CurPath, CStringArray *pArraySubDir, 
 		int pkt_len = sizeof(efs2_diag_readdir_req_type);
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 		{
@@ -840,7 +863,7 @@ int CViewTree::GetCurrentFileNames(CString CurPath, CStringArray *pArraySubDir, 
 
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F)
@@ -872,11 +895,8 @@ int CViewTree::GetCurrentFileNames(CString CurPath, CStringArray *pArraySubDir, 
 void CViewTree::DeleteChildItemsData(HTREEITEM hItem, BOOL bDelTree)
 {
 	HTREEITEM serchItem;
-	HTREEITEM hNextItem;
-	HTREEITEM CurrItem;
 	HTREEITEM backupItem;
 	CArray <HTREEITEM, HTREEITEM&> hDeleteList;
-	int i;
 	int nImage, nSelectedImage;
 	void* pData;
 
@@ -885,16 +905,14 @@ void CViewTree::DeleteChildItemsData(HTREEITEM hItem, BOOL bDelTree)
 
 	GetItemImage(hItem, nImage, nSelectedImage);
 
-	if (nImage != 0) //Folder 가 아니면..
+	if (nImage != IMAGE_ICON_FOLDER) //Folder 가 아니면..
 		return;
 
 	htreeItemList.Add(hItem);
 	do
 	{
 		int num = htreeItemList.GetCount();
-		CString aaa;
 		serchItem = htreeItemList[htreeItemList.GetCount() - 1];
-		aaa = GetItemText(serchItem);
 		htreeItemList.RemoveAt(htreeItemList.GetCount() - 1);
 		
 		pData = (void*)GetItemData(serchItem);
@@ -902,11 +920,10 @@ void CViewTree::DeleteChildItemsData(HTREEITEM hItem, BOOL bDelTree)
 			delete((void*)pData);
 
 		HTREEITEM hSub = GetChildItem(serchItem);
-		aaa = GetItemText(hSub);
 		while (hSub)
 		{
 			GetItemImage(hSub, nImage, nSelectedImage);
-			if (nImage == 0) //Foder 이면.. Arrary 에 추가해서 Child를 검색하게 한다.. 그외는 Data만 삭제..
+			if (nImage == IMAGE_ICON_FOLDER) //Foder 이면.. Arrary 에 추가해서 Child를 검색하게 한다.. 그외는 Data만 삭제..
 				htreeItemList.Add(hSub);
 			else
 			{
@@ -916,8 +933,7 @@ void CViewTree::DeleteChildItemsData(HTREEITEM hItem, BOOL bDelTree)
 			}
 			backupItem = hSub;
 			hSub = GetNextSiblingItem(hSub);//Delete 함수 전에 실행되어야 하므로 위로 올림
-			aaa = GetItemText(hSub);
-			if(nImage != 0 && bDelTree)
+			if(nImage != IMAGE_ICON_FOLDER && bDelTree)
 				DeleteItem(backupItem);
 		}//while (hSub)
 	
@@ -938,7 +954,6 @@ void CViewTree::DeleteChildItemsRecursive(HTREEITEM hItem)
 	HTREEITEM hNextItem;
 	HTREEITEM CurrItem;
 
-	int i;
 	int nImage, nSelectedImage;
 	void* pData;
 
@@ -947,7 +962,7 @@ void CViewTree::DeleteChildItemsRecursive(HTREEITEM hItem)
 
 	GetItemImage(hItem, nImage, nSelectedImage);
 
-	if (nImage != 0)
+	if (nImage != IMAGE_ICON_FOLDER)
 	{
 		pData = (void*)GetItemData(hItem);
 		if (pData != NULL)
@@ -964,7 +979,7 @@ void CViewTree::DeleteChildItemsRecursive(HTREEITEM hItem)
 		{
 			hNextItem = GetNextSiblingItem(CurrItem);//Delete 함수 전에 실행되어야 하므로 위로 올림
 			GetItemImage(childitem, nImage, nSelectedImage);
-			if (nImage == 0)//Folder 일 경우..
+			if (nImage == IMAGE_ICON_FOLDER)//Folder 일 경우..
 				DeleteChildItemsRecursive(childitem);
 			else
 			{
@@ -1015,7 +1030,7 @@ void CViewTree::OnNMDblclk(NMHDR *pNMHDR, LRESULT *pResult)
 
 	GetItemImage(current, nImage, nSelectedImage);
 
-	if (nImage == 2) //파일 인 경우에만..
+	if (nImage == IMAGE_ICON_FILE) //파일 인 경우에만..
 	{
 		CEFSExplorer2View* efsexplorerview = (CEFSExplorer2View*)((CMainFrame*)AfxGetMainWnd())->GetActiveView();
 
@@ -1045,7 +1060,7 @@ void CViewTree::OnNMDblclk(NMHDR *pNMHDR, LRESULT *pResult)
 
 
 
-void CViewTree::GetFileData(CString CurPath )
+int CViewTree::GetFileData(CString CurPath )
 {
 	int nRet = 0;
 	CString Cresult, Ctemp;
@@ -1064,7 +1079,7 @@ void CViewTree::GetFileData(CString CurPath )
 
 	fd = OpenFileHander(CurPath, O_RDONLY);
 	if (fd == -1)
-		return;
+		return -1;
 
 	offset = 0;
 
@@ -1074,6 +1089,18 @@ void CViewTree::GetFileData(CString CurPath )
 	{
 		OpenningJobFinished = FALSE;
 		pThreadOpenningPopup = ::AfxBeginThread(ThreadOpenningPopup, this, THREAD_PRIORITY_LOWEST);
+	}
+
+	if (efsexplorerdoc->buffer != NULL)
+	{
+		delete[] efsexplorerdoc->buffer;
+	}
+	efsexplorerdoc->buffer = new unsigned char[pProperty->size];
+
+	if (efsexplorerdoc->buffer == NULL)
+	{
+		AfxMessageBox("Memory Alloction was failed!", MB_ICONERROR);
+		return -1;
 	}
 
 	do {
@@ -1087,12 +1114,12 @@ void CViewTree::GetFileData(CString CurPath )
 		int pkt_len = sizeof(efs2_diag_read_req_type);
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 		{
 			AfxMessageBox("Receive Packet Fail");
-			return;
+			return -1;
 		}
 		if (Response.efs2_rsp.read.diag_errno == ENOERR && Response.efs2_rsp.read.bytes_read != -1)
 		{
@@ -1127,7 +1154,7 @@ void CViewTree::GetFileData(CString CurPath )
 
 	memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F)
@@ -1168,7 +1195,7 @@ void CViewTree::GetFileData(CString CurPath )
 
 			memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-			nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+			nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 
 			if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F)
@@ -1206,6 +1233,7 @@ void CViewTree::GetFileData(CString CurPath )
 		efsexplorerdoc->CStrOpenedPath.SetString(CurPath);
 		efsexplorerview->m_HEdit.SetTopPos(0);
 	}
+	return 0;
 }
 
 
@@ -1220,16 +1248,22 @@ void CViewTree::OpenFile()
 	SysUtil sysutil;
 	time_julian_type time_julian;
 	efs2_diag_readdir_rsp_type* pData;
-	static const char *EntryData[] = { "File(0)", "Dir(1)", "Link(2)", "IMVBL(3)", "(4)","(5)","(6)","(7)","(8)","(9)","(10)","(11)","(12)","(13)","(14)","Unknown(15)" };
+	static const char *EntryData[] = { "Regular File(0)", "Dir(1)", "Link(2)", "IMVBL(3)", "(4)","(5)","(6)","(7)","(8)","(9)","(10)","(11)","(12)","(13)","(14)","Item File(15)" };
 	HTREEITEM current = GetSelectedItem();
 
 	int nImage;
 	int nSelectedImage;
 
+	if (m_bDataReading)
+		return;
+
+	m_bDataReading = true;
 
 	GetItemImage(current, nImage, nSelectedImage);
+	if (nImage == IMAGE_ICON_LINK) //파일 인 경우에만..
+		AfxMessageBox(_T("Warning: Editing this symbolic link file will change another file."), MB_ICONWARNING | MB_OK);
 
-	if (nImage == 2) //파일 인 경우에만..
+	if (nImage == IMAGE_ICON_FILE || nImage == IMAGE_ICON_LINK) //파일 인 경우에만..
 	{
 		CEFSExplorer2View* efsexplorerview = (CEFSExplorer2View*)(((CMainFrame*)AfxGetMainWnd())->GetActiveFrame())->GetActiveView();
 
@@ -1269,7 +1303,8 @@ void CViewTree::OpenFile()
 		else
 			size = pData->size;
 
-		pSizeProperty->SetValue((_variant_t)size);
+		CStrTmp.Format("%d", size);
+		pSizeProperty->SetValue((_variant_t)CStrTmp);
 
 		CMFCPropertyGridProperty* pModeProperty = pPropertiesWnd->pGroup2->GetSubItem(3);
 		CStrTmp.Format("0x%04X", pData->mode);
@@ -1302,10 +1337,11 @@ void CViewTree::OpenFile()
 		}
 		fullpath.Replace("///", "/");
 		//		fullpath.Replace("//", "/");
-		GetFileData(fullpath);
-		efsexplorerview->OnChangeTabName(fullpath);
+		int result = GetFileData(fullpath);
+		if(result != -1)
+			efsexplorerview->OnChangeTabName(fullpath);
 	}
-
+	m_bDataReading = false;
 }
 
 
@@ -1349,7 +1385,7 @@ void CViewTree::CloseDirHandle(int dirp)
 	Request.efs2_req.hdr.subsys_cmd_code = EFS2_DIAG_CLOSEDIR;
 	Request.efs2_req.closedir.dirp = dirp;
 	int pkt_len = sizeof(efs2_diag_closedir_req_type);
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 }
 
 
@@ -1364,7 +1400,7 @@ unsigned int CViewTree::OpenDirHandle(CString CurrPath)
 	
 	memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 	{
@@ -1391,7 +1427,7 @@ void CViewTree::CloseFileHandle(int fd)
 	Request.efs2_req.hdr.subsys_cmd_code = EFS2_DIAG_CLOSE;
 	Request.efs2_req.close.fd = fd;
 	int pkt_len = sizeof(efs2_diag_close_req_type);
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 }
 
 
@@ -1408,7 +1444,7 @@ unsigned int CViewTree::OpenFileHander(CString CurPath, unsigned int oflag)
 
 	memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 	{
@@ -1431,9 +1467,6 @@ void CViewTree::OnDestroy()
 	HTREEITEM root = GetRootItem();
 	HTREEITEM item = root;
 	void *pData;
-	CString aaa;
-
-
 
 	DeleteChildItemsData(root, FALSE);
 	pData = (void*)GetItemData(root);
@@ -1455,8 +1488,7 @@ void CViewTree::UpdatePropertyInformation(HTREEITEM selitem)
 	efs2_diag_readdir_rsp_type* pData;
 	CString CStrTmp;
 	int size;
-	static const char *EntryData[] = { "File(0)", "Dir(1)", "Link(2)", "IMVBL(3)", "(4)","(5)","(6)","(7)","(8)","(9)","(10)","(11)","(12)","(13)","(14)","Unknown(15)" };
-
+	static const char *EntryData[] = { "Regular File(0)", "Dir(1)", "Link(2)", "IMVBL(3)", "(4)","(5)","(6)","(7)","(8)","(9)","(10)","(11)","(12)","(13)","(14)","Item File(15)" };
 	pData = (efs2_diag_readdir_rsp_type*)GetItemData(selitem);
 
 	if (pData == NULL)
@@ -1487,7 +1519,9 @@ void CViewTree::UpdatePropertyInformation(HTREEITEM selitem)
 	else
 		size = pData->size;
 
-	pSizeProperty->SetValue((_variant_t)size);
+	CStrTmp.Format("%d", size);
+	pSizeProperty->SetValue((_variant_t)CStrTmp);
+
 
 	CMFCPropertyGridProperty* pModeProperty = pPropertiesWnd->pGroup1->GetSubItem(3);
 	CStrTmp.Format("0x%04X", pData->mode);
@@ -1616,7 +1650,7 @@ void CViewTree::OnTvnEndlabeledit(NMHDR *pNMHDR, LRESULT *pResult)
 		
 
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 	{
@@ -1641,7 +1675,7 @@ void CViewTree::OnTvnEndlabeledit(NMHDR *pNMHDR, LRESULT *pResult)
 				int nImage, nSelectedImage;
 				efsexplorerdoc->CStrSelPath.SetString(TmpNewFullPath);
 				GetItemImage(selitem, nImage, nSelectedImage);
-				if (nImage == 2)
+				if (nImage == IMAGE_ICON_FILE)
 					efsexplorerview->OnChangeTabName(TmpNewFullPath);
 
 				pData = (efs2_diag_readdir_rsp_type*)GetItemData(selitem);
@@ -2060,7 +2094,7 @@ void CViewTree::OnLButtonUp(UINT nFlags, CPoint point)
 		// 일단 마지막으로 밝게 표시되었던 항목을 찾는다.
 		HTREEITEM hTargetItem = GetDropHilightItem();
 		GetItemImage(hTargetItem, nImage, nSelectedImage);
-		if (nImage != 0) //Folder 가 아닌 경우
+		if (nImage != IMAGE_ICON_FOLDER) //Folder 가 아닌 경우
 			hTargetItem = GetParentItem(hTargetItem);
 
 		// 밝게 표시된 드롭 항목의 선택을 취소한다.

@@ -132,7 +132,6 @@ protected:
 	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);
 	afx_msg void OnLButtonUp(UINT nFlags, CPoint point);
 	afx_msg void OnMouseMove(UINT nFlags, CPoint point);
-	afx_msg void OnTimer(UINT nIDEvent);
 	afx_msg void OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar);
 	afx_msg void OnContextMenu(CWnd* pWnd, CPoint point);
 
@@ -152,4 +151,5 @@ public:
 	void SetTopPos(int pos);
 //	virtual BOOL PreCreateWindow(CREATESTRUCT& cs);
 //	afx_msg void OnSize(UINT nType, int cx, int cy);
+	afx_msg void OnTimer(UINT_PTR nIDEvent);
 };

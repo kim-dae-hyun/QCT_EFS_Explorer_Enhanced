@@ -25,6 +25,9 @@ protected:
 	IDropTargetHelper* m_piDropHelper;
 	bool               m_bUseDnDHelper;
 
+private:
+	bool m_bDataReading = 0;
+
 // 구현입니다.
 public:
 	virtual ~CViewTree();
@@ -37,7 +40,7 @@ public:
 	HTREEITEM hRoot;
 	HTREEITEM hTreeItem;
 	
-	int GetCurrentItemsWithProperty(CString CurPath, CStringArray *pArraySubDir, CStringArray *pArraySubFile, CStringArray *pArraySubLink, CArray <int,int&> *pFolderPropertyDB, CArray<int,int&> *pFilePropertyDB);
+	int GetCurrentItemsWithProperty(CString CurPath, CStringArray &pArraySubDir, CStringArray &pArraySubFile, CStringArray &pArraySubLink, CArray <int,int&> &pFolderPropertyDB, CArray<int,int&> &pFilePropertyDB);
 	int GetCurrentItemsName(CString CurPath, CStringArray *pArraySubDir, CStringArray *pArraySubFile, CStringArray *pArraySubLink);
 	int GetCurrentItemsName(CString CurPath, CStringArray *pArraySubDir, CStringArray *pArraySubFile, CStringArray *pArraySubLink, CString ParentPath);
 	int GetCurrentDirNames(CString CurPath, CStringArray *pArraySubDir, CString ParentPath);
@@ -49,7 +52,7 @@ public:
 	HTREEITEM InsertFolder(CString strFolderName, HTREEITEM hParentItem);
 	afx_msg void OnNMDblclk(NMHDR *pNMHDR, LRESULT *pResult);
 //	afx_msg void OnNMClick(NMHDR *pNMHDR, LRESULT *pResult);
-	void GetFileData(CString CurPath);
+	int GetFileData(CString CurPath);
 	void OpenFile();
 	afx_msg void OnTvnSelchanged(NMHDR *pNMHDR, LRESULT *pResult);
 	HTREEITEM mOpenedItem;

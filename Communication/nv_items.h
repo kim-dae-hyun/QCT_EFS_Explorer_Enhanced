@@ -1,5 +1,6 @@
 #ifndef NV_ITEMS_H
 #define NV_ITEMS_H
+#pragma pack(1)
 
 /*===========================================================================
 
@@ -8205,7 +8206,7 @@ typedef enum {
 /* NVM Items Type Definitions.                                             */
 /*=========================================================================*/
 
-#pragma pack(1)
+
 
 /* Type for generic minimum/maximum type */
 typedef  struct{
@@ -13777,7 +13778,7 @@ typedef  struct{
 #endif
 
 
-#pragma pack()
+
 
 /*=========================================================================*/
 /* NVM Items Union Type.                                                   */
@@ -28259,4 +28260,5 @@ typedef  union  {
 
 //#include "nv_items_meta.h"
 
+#pragma pack()
 #endif  /* NV_ITEMS_H */

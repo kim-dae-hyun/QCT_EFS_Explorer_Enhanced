@@ -15,7 +15,7 @@
 
 #include "..\Communication\EnumSerial.h"
 #include "..\Communication\Port.h"
-#include "..\Communication\PacketProcess.h"
+#include "..\Communication\Diagpkt.h"
 #include "..\Communication\lgit_rf_diag.h"
 
 
@@ -68,6 +68,7 @@ static UINT indicators[] =
 };
 
 // CMainFrame 생성/소멸
+CEvent g_event_port_exit(FALSE, TRUE);
 
 CMainFrame::CMainFrame()
 {
@@ -80,6 +81,7 @@ CMainFrame::~CMainFrame()
 {
 	g_exit_port_monitoring = TRUE;
 	g_event_port.SetEvent();
+	g_event_port_exit.Lock();
 }
 
 int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
@@ -509,7 +511,6 @@ void CMainFrame::OnOpenComport()
 {
 	// TODO: 여기에 명령 처리기 코드를 추가합니다.
 	CString CStrPort;
-	int CurSelId;
 	CComPortDlg dlg;
 	if(IDOK== dlg.DoModal())
 	{
@@ -522,7 +523,7 @@ void CMainFrame::OnOpenComport()
 		}
 		else
 		{
-			AfxMessageBox("Port is not opened!, First open port!", MB_ICONWARNING);
+			m_Port.m_SerialComm.DispError();
 		}
 	}
 
@@ -546,9 +547,9 @@ void CMainFrame::OnOpenComport()
 	{
 		return;
 	}
-	m_Port.m_SerialComm.SetPort((COMM_PORT)dlg.m_nUSBPort_ID);
-	m_Port.m_SerialComm.SetBaudRate(38400);
-	if (!m_Port.m_SerialComm.Open())
+	m_Port.m_SerialComm.m_SerialComm.SetPort((COMM_PORT)dlg.m_nUSBPort_ID);
+	m_Port.m_SerialComm.m_SerialComm.SetBaudRate(38400);
+	if (!m_Port.m_SerialComm.m_SerialComm.Open())
 	{
 		AfxMessageBox("Comport Open failed. First Close Comport!!");
 		return;
@@ -560,7 +561,6 @@ void CMainFrame::OpenComportwithID(int nUSBPort_ID)
 {
 	// TODO: 여기에 명령 처리기 코드를 추가합니다.
 	CString CStrPort;
-	int CurSelId;
 	m_ctrlCombo.Clear();
 
 	if (nUSBPort_ID >= 0xFFFF || nUSBPort_ID < 1)
@@ -568,20 +568,28 @@ void CMainFrame::OpenComportwithID(int nUSBPort_ID)
 		AfxMessageBox("Comport could not be found!");
 		return;
 	}
+
 	if (m_Port.m_SerialComm.GetOpenFlag())
 	{
-		return;
+		m_Port.m_SerialComm.Close();
 	}
-	m_Port.m_SerialComm.SetPort((COMM_PORT)nUSBPort_ID);
-	m_Port.m_SerialComm.SetBaudRate(38400);
-	if (!m_Port.m_SerialComm.Open())
+	else
 	{
-		AfxGetMainWnd()->SetWindowTextA("EFSExplorer2 -  Disconnected");
-		AfxMessageBox("Comport Open failed. First Close Comport!!");
-		return;
+		m_Port.m_SerialComm.SetPort((COMM_PORT)nUSBPort_ID);
+		m_Port.m_SerialComm.SetBaudRate(38400);
+		if (m_Port.m_SerialComm.Open())
+		{
+			AfxGetMainWnd()->SetWindowTextA("EFSExplorer2 -  Connected");
+			g_event_port.SetEvent();
+		}
+		else
+		{
+			AfxGetMainWnd()->SetWindowTextA("EFSExplorer2 -  Disconnected");
+			AfxMessageBox("Comport Open failed. First Close Comport!!");
+			return;
+		}
+
 	}
-	AfxGetMainWnd()->SetWindowTextA("EFSExplorer2 -  Connected");
-	g_event_port.SetEvent();
 }
 
 void CMainFrame::OnTogglePort()
@@ -591,16 +599,13 @@ void CMainFrame::OnTogglePort()
 	{
 		m_Port.m_SerialComm.Close();
 		AfxGetMainWnd()->SetWindowTextA("EFSExplorer2 -  Disconnected");
-
-//		m_wndPortToolBar.SetIcon(m_hIconDisconnect, FALSE);
-
+		//		m_wndPortToolBar.SetIcon(m_hIconDisconnect, FALSE);
 	}
 	else
 	{
 		g_event_port.SetEvent();
 		OnOpenComport();
 		AfxGetMainWnd()->SetWindowTextA("EFSExplorer2 -  Connected");
-
 	//	m_wndPortToolBar.SetIcon(m_hIconConnect, FALSE);
 	}
 }
@@ -635,17 +640,16 @@ void CMainFrame::OnButtonReset()
 
 	if (!m_Port.m_SerialComm.GetOpenFlag())
 	{
-		AfxMessageBox("Port is not opened yet!", MB_ICONWARNING);
+		m_Port.m_SerialComm.DispError();
 		return;
 	}
-
-	Request.lgit_rf_diag.cmd_code = DIAG_LGIT_RF_DIAG_F;
-	Request.lgit_rf_diag.cmd_id = RFDIAG_WDOG_RESET_CMD;
+	Request.lgit_rf_diag.cmd_code = DIAG_CONTROL_F;
+	Request.lgit_rf_diag.cmd_id = MODE_RESET_F;
 
 	int pkt_len = sizeof(efs2_diag_readdir_req_type);
 	memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_LGIT_RF_DIAG_F)
 	{
@@ -709,10 +713,9 @@ void CMainFrame::OnButtonFacotryReset()
 
 	AfxMessageBox("Factory Reset is not implemented yet", MB_ICONWARNING);
 	return;
-
 	if (!m_Port.m_SerialComm.GetOpenFlag())
 	{
-		AfxMessageBox("Port is not opened yet!", MB_ICONWARNING);
+		m_Port.m_SerialComm.DispError();
 		return;
 	}
 
@@ -722,7 +725,7 @@ void CMainFrame::OnButtonFacotryReset()
 	int pkt_len = sizeof(efs2_diag_readdir_req_type);
 	memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_LGIT_RF_DIAG_F)
 	{
@@ -778,8 +781,88 @@ void CMainFrame::OnButtonFacotryReset()
 
 UINT ThreadPortMonitirng(LPVOID pParam)
 {
+	CMainFrame* pMainFrame = (CMainFrame*)pParam;
 	CWnd* pWind = (CWnd*)pParam;
 	HWND hwnd = pWind->m_hWnd;
+	int k;
+	HKEY hKey;
+	TCHAR szData[20], szName[100];
+	DWORD index = 0, dwSize = 100, dwSize2 = 20, dwType = REG_SZ;
+
+	CArray<int, int&> port_list;
+	bool bMatched = FALSE;
+	int comid;
+
+	while (1)
+	{
+		g_event_port.Lock();
+		if (g_exit_port_monitoring)
+			break;
+
+		RegOpenKey(HKEY_LOCAL_MACHINE, TEXT("HARDWARE\\DEVICEMAP\\SERIALCOMM"), &hKey);
+
+		index = 0;
+		dwSize = 100;
+		dwSize2 = 20;
+		dwType = REG_SZ;
+
+		port_list.RemoveAll();
+		memset(szData, 0x00, sizeof(szData));
+		memset(szName, 0x00, sizeof(szName));
+
+		while (ERROR_SUCCESS == RegEnumValue(hKey, index, szName, &dwSize, NULL, NULL, NULL, NULL))
+		{
+			RegQueryValueEx(hKey, szName, NULL, &dwType, (LPBYTE)szData, &dwSize2);
+			comid = strtol(szData + 3, NULL, 10);
+			port_list.Add(comid);
+			memset(szData, 0x00, sizeof(szData));
+			memset(szName, 0x00, sizeof(szName));
+			dwSize = 100;
+			dwSize2 = 20;
+			index++;
+		}
+		RegCloseKey(hKey);
+		bMatched = FALSE;
+		for (k = 0; k < port_list.GetCount(); k++)
+		{
+			if (m_Port.m_SerialComm.GetPort() == port_list.GetAt(k) - 1)
+			{
+				bMatched = TRUE;
+				break;
+			}
+		}
+		if (!bMatched)//Port 가 사라지면...
+		{
+			m_Port.m_SerialComm.Close();
+			g_event_port.ResetEvent();
+			if (hwnd)
+				::SendMessage(hwnd, _PORT_WAS_DETACHED_, NULL, NULL);
+
+			if (pMainFrame->m_wndFileView.HndScannPopupDlg)
+				::SendMessage(pMainFrame->m_wndFileView.HndScannPopupDlg, _PROGRESS_CLOSE_, 0, NULL);
+
+			if (pMainFrame->m_wndFileView.HndDumpingPopupDlg)
+				::SendMessage(pMainFrame->m_wndFileView.HndDumpingPopupDlg, _PROGRESS_CLOSE_, 0, 0);
+
+
+		}
+		Sleep(1000);
+	}//while(1);
+	if (g_exit_port_monitoring)
+		g_event_port_exit.SetEvent();
+
+	return 0;
+
+
+
+
+
+#if 0
+
+	CWnd* pWind = (CWnd*)pParam;
+	HWND hwnd = pWind->m_hWnd;
+
+	CMainFrame* pMainFrame = (CMainFrame*)pParam;
 
 	CArray<int, int&> port_list;
 	bool bMatched = FALSE;
@@ -792,7 +875,6 @@ UINT ThreadPortMonitirng(LPVOID pParam)
 	int nNum;
 	CString CStrPort;
 	CString CStrData;
-
 	while (1)
 	{
 		g_event_port.Lock();
@@ -840,8 +922,6 @@ UINT ThreadPortMonitirng(LPVOID pParam)
 
 		for (k = 0; k < port_list.GetCount(); k++)
 		{
-			int portasdf = m_Port.m_SerialComm.GetPort();
-			int bbb = port_list.GetAt(k);
 			if (m_Port.m_SerialComm.GetPort() == port_list.GetAt(k)-1)
 				bMatched = TRUE;
 		}
@@ -851,19 +931,48 @@ UINT ThreadPortMonitirng(LPVOID pParam)
 			g_event_port.ResetEvent();
 			if (hwnd)
 				::SendMessage(hwnd, _PORT_WAS_DETACHED_, NULL, NULL);
+
+			if(pMainFrame->m_wndFileView.HndScannPopupDlg)
+				::SendMessage(pMainFrame->m_wndFileView.HndScannPopupDlg, _PROGRESS_CLOSE_, 0, NULL);
+
+			if (pMainFrame->m_wndFileView.HndDumpingPopupDlg)
+				::SendMessage(pMainFrame->m_wndFileView.HndDumpingPopupDlg, _PROGRESS_CLOSE_, 0, 0);
+
+
 		}
 		Sleep(1000);
 	}//while(1);
+	if (g_exit_port_monitoring)
+		g_event_port_exit.SetEvent();
 
 	return 0;
+#endif
 }
 
 
 LRESULT CMainFrame::OnPortDetached(WPARAM wParam, LPARAM lParam)
 {
+	HWND hwnd;
+
 	CString msg;
 	AfxGetMainWnd()->SetWindowTextA("EFSExplorer2 -  Disconnected");
 	AfxMessageBox("Port was detached!! Please reconnect device and open port again!", MB_ICONWARNING);
+
+	CEFSExplorer2View* efsexplorerview = (CEFSExplorer2View*)((CMainFrame*)AfxGetMainWnd())->GetActiveView();
+
+	if (efsexplorerview->pNvDlg)
+	{
+		hwnd = efsexplorerview->pNvDlg->GetSafeHwnd();
+		::SendMessage(hwnd, _PORT_WAS_DETACHED_, NULL, NULL);
+	}
+
 	return 0L;
 
+}
+
+void CMainFrame::OnUpdateFrameTitle(BOOL bAddToTitle)
+{
+	// TODO: Add your specialized code here and/or call the base class
+	SetWindowText("EFSExplorer2 -  LG Innotek");
+	//CFrameWndEx::OnUpdateFrameTitle(bAddToTitle);
 }

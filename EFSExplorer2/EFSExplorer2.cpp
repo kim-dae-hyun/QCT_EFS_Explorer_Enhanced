@@ -10,6 +10,7 @@
 
 #include "EFSExplorer2Doc.h"
 #include "EFSExplorer2View.h"
+#include "afxlinkctrl.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -164,6 +165,7 @@ protected:
 public:
 //	virtual void OnOK();
 //	virtual BOOL DestroyWindow();
+//	virtual BOOL PreTranslateMessage(MSG* pMsg);
 };
 
 CAboutDlg::CAboutDlg() : CDialogEx(IDD_ABOUTBOX)
@@ -189,6 +191,7 @@ void CEFSExplorer2App::OnAppAbout()
 	aboutDlg.DoModal();
 }
 
+
 // CEFSExplorer2App 사용자 지정 로드/저장 메서드
 
 void CEFSExplorer2App::PreLoadState()
@@ -212,6 +215,3 @@ void CEFSExplorer2App::SaveCustomState()
 }
 
 // CEFSExplorer2App 메시지 처리기
-
-
-

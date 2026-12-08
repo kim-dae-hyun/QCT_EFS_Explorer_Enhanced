@@ -10,13 +10,11 @@
 
 #include "..\Communication\EnumSerial.h"
 #include "..\Communication\Port.h"
-#include "..\Communication\PacketProcess.h"
+#include "..\Communication\Diagpkt.h"
 #include "..\Communication\Fs_fcntl.h"
 #include "..\Communication\lgit_rf_diag.h"
-
 #include "NvDumppingPopup.h"
 #include "NvDumpDlg.h"
-
 
 #define  DINAMIC_SELECT_FS ((CMainFrame*)AfxGetMainWnd())->bFS_efs_modem ? DIAG_SUBSYS_FS_MODEM : DIAG_SUBSYS_FS_ALTERNATE
 
@@ -31,11 +29,11 @@ static char THIS_FILE[] = __FILE__;
 #define CMNV_EFS_ID_LTE_BANDPREF "/nv/item_files/modem/mmode/lte_bandpref"
 
 extern CPort	m_Port;
-extern CPacketProcess	m_Packet;
-
 extern diag_req_type	Request;
 extern diag_rsp_type	Response;
 SysUtil	SysUtility;
+extern CEvent g_PopUpDlgEvent;
+extern CEvent g_event_port;
 
 CEdit	m_editDisplay;
 CEdit	m_editStatus;
@@ -52,7 +50,7 @@ CCriticalSection g_usercancel_cs;
 /////////////////////////////////////////////////////////////////////////////
 // CProtocolSetDlg dialog
 
-int PreActiveGetControlButton = 0;
+CommandButtonEnumType PreActiveGetControlButton = NONE_BUTTON;
 
 UINT ThreadNvDumpingPopup(LPVOID pParam);
 
@@ -109,6 +107,8 @@ typedef struct
 
 CustomButtonType CustomButton[] = {
 
+	{ "IDC_CUSTOM101",		IDC_CUSTOM101 },
+	{ "IDC_CUSTOM102",		IDC_CUSTOM102 },
 	{ "IDC_CUSTOM111",		IDC_CUSTOM111 },
 	{ "IDC_CUSTOM112",		IDC_CUSTOM112 },
 	{ "IDC_CUSTOM121",		IDC_CUSTOM121 },
@@ -128,6 +128,8 @@ CustomButtonType CustomButton[] = {
 	{ "IDC_CUSTOM191",		IDC_CUSTOM191 },
 	{ "IDC_CUSTOM192",		IDC_CUSTOM192 },
 
+	{ "IDC_CUSTOM201",		IDC_CUSTOM201 },
+	{ "IDC_CUSTOM202",		IDC_CUSTOM202 },
 	{ "IDC_CUSTOM211",		IDC_CUSTOM211 },
 	{ "IDC_CUSTOM212",		IDC_CUSTOM212 },
 	{ "IDC_CUSTOM221",		IDC_CUSTOM221 },
@@ -180,8 +182,6 @@ void CProtocolSetDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_CONNECT, m_btnConnect);
 	DDX_Control(pDX, IDC_EDIT_INTERNAL_LOG, m_editDisplay);
 	DDX_Control(pDX, IDC_EDIT_STATUS, m_editStatus);
-	DDX_Control(pDX, IDC_RADIO_USB, m_ctrlUSB);
-	DDX_Control(pDX, IDC_RADIO_UART, m_ctrlCOM1);
 	DDX_Control(pDX, IDC_TAB1, m_TabCtrl);
 	//}}AFX_DATA_MAP
 	DDX_Control(pDX, IDC_COMBO_MULTI_SIM, mMultiSim);
@@ -192,8 +192,6 @@ BEGIN_MESSAGE_MAP(CProtocolSetDlg, CDialog)
 	ON_WM_SYSCOMMAND()
 	ON_WM_PAINT()
 	ON_WM_QUERYDRAGICON()
-	ON_BN_CLICKED(IDC_RADIO_USB, OnRadioUsb)
-	ON_BN_CLICKED(IDC_RADIO_UART, OnRadioUart)
 	ON_BN_CLICKED(IDC_CONNECT, OnConnect)
 	ON_BN_CLICKED(IDC_Reset, OnReset)
 	ON_WM_CLOSE()
@@ -208,6 +206,8 @@ BEGIN_MESSAGE_MAP(CProtocolSetDlg, CDialog)
 	ON_BN_CLICKED(IDC_BUTTON_DUMP_NV, &CProtocolSetDlg::OnBnClickedButtonDumpNv)
 	ON_CBN_DROPDOWN(IDC_COMBO_USB_PORT, &CProtocolSetDlg::OnDropdownComboUsbPort)
 	ON_BN_CLICKED(IDC_BUTTON_EDIT_CUSTOM_MENU, &CProtocolSetDlg::OnBnClickedButtonEditCustomMenu)
+	ON_BN_CLICKED(IDC_BUTTON_EDIT_NV_ITEM, &CProtocolSetDlg::OnBnClickedButtonEditNvItem)
+	ON_MESSAGE(_PORT_WAS_DETACHED_, &CProtocolSetDlg::OnPortWasDetached)
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -285,13 +285,8 @@ BOOL CProtocolSetDlg::OnInitDialog()
 	m_pPreDlgTab = &m_dlgtab1;
 	
 
-	m_ctrlCOM1.SetCheck(FALSE);
-	m_ctrlUSB.SetCheck(TRUE);
-
 	OnRadioUsb();
 	UpdateCustomButtonData();
-	GetAndSortNvDataFromXML();
-
 	return TRUE;  // return TRUE  unless you set the focus to a control
 }
 
@@ -342,8 +337,6 @@ void CProtocolSetDlg::OnRadioUsb()
 	m_nUSBPort_ID = GetPortID();
 	if(m_nUSBPort_ID == -1 )
 	{
-		m_ctrlCOM1.SetCheck(TRUE);	
-		m_ctrlUSB.SetCheck(FALSE);	
 		m_Port.m_SerialComm.Close();
 	}
 	
@@ -353,8 +346,6 @@ void CProtocolSetDlg::OnRadioUsb()
 void CProtocolSetDlg::OnRadioUart() 
 {
 	m_nUSBPort_ID = 0;
-//	m_ctrlCOM1.SetCheck(true);	
-//	m_ctrlUSB.SetCheck(false);	
 	m_Port.m_SerialComm.Close();
 	m_combo_usb_port.ResetContent();
 	DrawConnectStatus();
@@ -455,56 +446,6 @@ int CProtocolSetDlg::GetPortID()
 	return comport_id;
 }
 
-
-void CProtocolSetDlg::OnConnect()
-{
-	CString CStrPort;
-	int CurSelId;
-
-	if (m_Port.m_SerialComm.GetOpenFlag())
-	{
-		OnDisconnect();
-		return;
-	}
-
-	CurSelId = m_combo_usb_port.GetCurSel();
-	if(m_nUSBPort_ID >= 0xFFFF || m_ctrlCOM1.GetCheck())
-	{
-		AfxMessageBox("Port is not selected yet!");
-		m_editStatus.SetWindowText("Port is not selected yet!");
-		return;
-	}
-
-	m_combo_usb_port.GetLBText(CurSelId, CStrPort);
-	m_nUSBPort_ID = _ttoi(CStrPort.Mid(3)) -1;
-
-	if(m_Port.m_SerialComm.GetOpenFlag())
-	{
-		m_editStatus.SetWindowText("Port is not opend yet!");
-		return;
-	}
-	
-
-	m_Port.m_SerialComm.SetPort((COMM_PORT)m_nUSBPort_ID);
-	m_Port.m_SerialComm.SetBaudRate(38400);
-	if (!m_Port.m_SerialComm.Open()) 
-	{	
-		AfxMessageBox("Open port was failed!");
-		m_editStatus.SetWindowText("Open port was failed!");
-		return;
-	}
-
-	//AfxMessageBox(_T("Comport Open Success!!");
-//	StrMsgBox.LoadString("Open port was succeeded!");
-	m_editStatus.SetWindowText("Open port was succeeded!");
-	DrawConnectStatus();
-
-	//for(int j= 0; j< num_Getbutton; j++)
-//		GetDlgItem(ControlGetbuttonarrary[j])->EnableWindow(true);
-
-}
-
-
 void CProtocolSetDlg::OnDisconnect()
 {
 //	StrMsgBox.LoadString("Port was closed!");
@@ -537,8 +478,11 @@ void CProtocolSetDlg::FlatButtonStyleInit()
 
 void CProtocolSetDlg::DrawConnectStatus()
 {
-	if(m_Port.m_SerialComm.GetOpenFlag())
+	if (m_Port.m_SerialComm.GetOpenFlag())
+	{
+		g_event_port.SetEvent();
 		m_btnConnect.SetIcon(m_hIconConnect);
+	}
 	else
 		m_btnConnect.SetIcon(m_hIconDisconnect);
 }
@@ -624,11 +568,9 @@ void CProtocolSetDlg::OnButtonGetNv()
 
 	nvim_item_info2_type* pNvim_Item;
 	nvim_item_info2_type searchNvItem;
-
 	if(!m_Port.m_SerialComm.GetOpenFlag())
 	{
-		AfxMessageBox(_T("Comport Not Yet Opened. First Connect Comport!"));
-		m_editStatus.SetWindowText(_T("Comport Not Yet Opened. First Connect Comport!"));
+		m_Port.m_SerialComm.DispError();
 		return;
 	}
 
@@ -666,7 +608,7 @@ void CProtocolSetDlg::OnButtonGetNv()
 	else
 		length = sizeof(Response.subsys_cmd_rsp.cmd.nv_read.item_data);
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, sizeof(DIAG_SUBSYS_CMD_F_REQ_TYPE), 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, sizeof(DIAG_SUBSYS_CMD_F_REQ_TYPE), 1000, FALSE);
 
 	data_ptr = (byte*)&Response.subsys_cmd_rsp.cmd.nv_read.item_data;
 	
@@ -677,11 +619,13 @@ void CProtocolSetDlg::OnButtonGetNv()
 		return;
 	}
 
+	bool read_success = false;
 
 	if (Response.subsys_cmd_rsp.cmd.nv_read.nv_stat == NV_NOTACTIVE_S)
 	{
 		memset(data_ptr, 0x00, sizeof(Response.nv_read.item_data));
 		m_editStatus.SetWindowText(_T("NV Item NOTACTIVE Stauts"));
+		AfxMessageBox(_T("NV Item is not Active status"));
 	}
 	else if (Response.subsys_cmd_rsp.cmd.nv_read.nv_stat == NV_DONE_S)
 	{
@@ -689,6 +633,7 @@ void CProtocolSetDlg::OnButtonGetNv()
 		memcpy(pProtocolSetDlg->m_nv_data, data_ptr, length);
 		pProtocolSetDlg->m_nv_data_length = length;
 		m_editStatus.SetWindowText(_T("Received Packet Success!!"));
+		read_success = true;
 	}
 	else
 	{
@@ -696,12 +641,15 @@ void CProtocolSetDlg::OnButtonGetNv()
 		m_editStatus.SetWindowText(_T("Received Packet Failed!!"));
 	}
 	
-	if(length != 0)
-		CStrData = ConvertDataFormat(m_combo_nv_data_type.GetCurSel(), pProtocolSetDlg->m_nv_data, length);
-	else
-		CStrData = ConvertDataFormat(m_combo_nv_data_type.GetCurSel(), pProtocolSetDlg->m_nv_data, sizeof(Response.nv_read.item_data));
-	m_editDisplay.SetWindowText(CStrData);
-	PreActiveGetControlButton = IDC_BUTTON_GET_NV;
+	if (read_success)
+	{
+		if (length != 0)
+			CStrData = ConvertDataFormat2String(m_combo_nv_data_type.GetCurSel(), pProtocolSetDlg->m_nv_data, length);
+		else
+			CStrData = ConvertDataFormat2String(m_combo_nv_data_type.GetCurSel(), pProtocolSetDlg->m_nv_data, sizeof(Response.nv_read.item_data));
+		m_editDisplay.SetWindowText(CStrData);
+		PreActiveGetControlButton = GET_NV_BUTTON;
+	}
 }
 
 void CProtocolSetDlg::OnButtonSetNv() 
@@ -711,11 +659,9 @@ void CProtocolSetDlg::OnButtonSetNv()
 	int length;
 	nvim_item_info2_type* pNvim_Item;
 	nvim_item_info2_type searchNvItem;
-
 	if(!m_Port.m_SerialComm.GetOpenFlag())
 	{
-		AfxMessageBox(_T("Comport Not Yet Opened. First Connect Comport!"));
-		m_editStatus.SetWindowText(_T("Comport Not Yet Opened. First Connect Comport!"));
+		m_Port.m_SerialComm.DispError();
 		return;
 	}	
 
@@ -726,7 +672,7 @@ void CProtocolSetDlg::OnButtonSetNv()
 		return;
 	}
 
-	if(PreActiveGetControlButton != IDC_BUTTON_GET_NV)
+	if(PreActiveGetControlButton != GET_NV_BUTTON)
 	{
 		m_editStatus.SetWindowText(_T("First read NV and then modify it"));
 		AfxMessageBox(_T("First Get item and then modify it!"));
@@ -773,7 +719,7 @@ void CProtocolSetDlg::OnButtonSetNv()
 	pProtocolSetDlg->m_nv_data_length = length;
 
 
-	nRet =m_Port.AsyncTxRx(&Request, &Response, sizeof(DIAG_SUBSYS_CMD_F_REQ_TYPE), 3000, FALSE);
+	nRet =m_Port.AsyncTxRx(&Request, &Response, sizeof(DIAG_SUBSYS_CMD_F_REQ_TYPE), 1000, FALSE);
 
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
@@ -801,264 +747,273 @@ void CProtocolSetDlg::OnButtonSetNv()
 		OnButtonGetNv();
 	}
 }
-
-int CProtocolSetDlg::UpdateSetData() 
+int CProtocolSetDlg::ConvertString2DataFormat()
 {
 	CString CStrData, CStrTemp;
 	int data_len;
 	CStrData.Empty();
-	char *char_ptr, *short_ptr, *int_ptr,*int64_ptr, *devide_ptr, *pContxtPtr;
+	char *char_ptr, *short_ptr, *int_ptr, *int64_ptr, *devide_ptr, *pContxtPtr;
 	unsigned short *pShortNvData;
 	unsigned int *pIntNvData;
 	unsigned __int64 *pInt64NvData;
 
-	if(m_editDisplay.GetWindowTextLength() == 0)
+	if (m_editDisplay.GetWindowTextLength() == 0)
 	{
 		m_pre_nv_data_type = m_combo_nv_data_type.GetCurSel();
 		return 0;
 	}
 
-//	m_editDisplay.GetWindowText(CStrData);
-//	CStrData.Replace("\r\n", "");
+	//	m_editDisplay.GetWindowText(CStrData);
+	//	CStrData.Replace("\r\n", "");
 	//CStrData(pProtocolSetDlg->m_nv_data);
 	m_editDisplay.GetWindowTextA(CStrData);
 	CStrData.Replace("\r\n", "");
 
 	switch (m_pre_nv_data_type)
 	{
-		case DATA_TYPE_BIN8:
-			data_len = 0;
+	case DATA_TYPE_BIN8:
+		data_len = 0;
 
-			char_ptr = LPSTR(LPCTSTR(CStrData));
-			devide_ptr = strtok_s(char_ptr, " ", &pContxtPtr);
+		char_ptr = LPSTR(LPCTSTR(CStrData));
+		devide_ptr = strtok_s(char_ptr, " ", &pContxtPtr);
+		if (devide_ptr)
+		{
+			*(pProtocolSetDlg->m_nv_data + data_len) = (unsigned char)strtol(devide_ptr, NULL, 2);
+			data_len++;
+		}
+		while (devide_ptr != NULL)
+		{
+			devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
 			if (devide_ptr)
 			{
 				*(pProtocolSetDlg->m_nv_data + data_len) = (unsigned char)strtol(devide_ptr, NULL, 2);
 				data_len++;
 			}
-			while (devide_ptr != NULL)
-			{
-				devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
-				if (devide_ptr)
-				{
-					*(pProtocolSetDlg->m_nv_data + data_len) = (unsigned char)strtol(devide_ptr, NULL, 2);
-					data_len++;
-				}
-			}
-			break;
+		}
+		break;
 
 
 
-		case DATA_TYPE_UINT8:
-		case DATA_TYPE_INT8:
-			data_len = 0;
+	case DATA_TYPE_UINT8:
+	case DATA_TYPE_INT8:
+		data_len = 0;
 
-			char_ptr = LPSTR(LPCTSTR(CStrData));
-			devide_ptr = strtok_s(char_ptr, " ", &pContxtPtr);
+		char_ptr = LPSTR(LPCTSTR(CStrData));
+		devide_ptr = strtok_s(char_ptr, " ", &pContxtPtr);
+		if (devide_ptr)
+		{
+			*(pProtocolSetDlg->m_nv_data + data_len) = (unsigned char)atoi(devide_ptr);
+			data_len++;
+		}
+
+		while (devide_ptr != NULL)
+		{
+			devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
 			if (devide_ptr)
 			{
 				*(pProtocolSetDlg->m_nv_data + data_len) = (unsigned char)atoi(devide_ptr);
 				data_len++;
 			}
+		}
+		break;
+	case DATA_TYPE_BYTE_HEX:
+		data_len = 0;
 
-			while (devide_ptr != NULL)
-			{
-				devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
-				if (devide_ptr)
-				{
-					*(pProtocolSetDlg->m_nv_data + data_len) = (unsigned char)atoi(devide_ptr);
-					data_len++;
-				}
-			}
-			break;
-		case DATA_TYPE_BYTE_HEX:
-			data_len = 0;
-
-			char_ptr = LPSTR(LPCTSTR(CStrData));
-			devide_ptr = strtok_s(char_ptr, " ", &pContxtPtr);
+		char_ptr = LPSTR(LPCTSTR(CStrData));
+		devide_ptr = strtok_s(char_ptr, " ", &pContxtPtr);
+		if (devide_ptr)
+		{
+			*(pProtocolSetDlg->m_nv_data + data_len) = (unsigned char)strtol(devide_ptr, NULL, 16);
+			data_len++;
+		}
+		while (devide_ptr != NULL)
+		{
+			devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
 			if (devide_ptr)
 			{
 				*(pProtocolSetDlg->m_nv_data + data_len) = (unsigned char)strtol(devide_ptr, NULL, 16);
 				data_len++;
 			}
-			while (devide_ptr != NULL)
-			{
-				devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
-				if (devide_ptr)
-				{
-					*(pProtocolSetDlg->m_nv_data + data_len) = (unsigned char)strtol(devide_ptr, NULL, 16);
-					data_len++;
-				}
-			}
-			break;
+		}
+		break;
 
-		case DATA_TYPE_BIN16:
-			pShortNvData = (unsigned short*)pProtocolSetDlg->m_nv_data;
-			data_len = 0;
+	case DATA_TYPE_BIN16:
+		pShortNvData = (unsigned short*)pProtocolSetDlg->m_nv_data;
+		data_len = 0;
 
-			short_ptr = LPSTR(LPCTSTR(CStrData));
-			devide_ptr = strtok_s(short_ptr, " ", &pContxtPtr);
+		short_ptr = LPSTR(LPCTSTR(CStrData));
+		devide_ptr = strtok_s(short_ptr, " ", &pContxtPtr);
+		if (devide_ptr)
+			pShortNvData[data_len++] = (unsigned short)strtol(devide_ptr, NULL, 2);
+		while (devide_ptr != NULL)
+		{
+			devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
 			if (devide_ptr)
 				pShortNvData[data_len++] = (unsigned short)strtol(devide_ptr, NULL, 2);
-			while (devide_ptr != NULL)
-			{
-				devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
-				if (devide_ptr)
-					pShortNvData[data_len++] = (unsigned short)strtol(devide_ptr, NULL, 2);
-			}
-			data_len *= 2;
-			break;
+		}
+		data_len *= 2;
+		break;
 
 
-		case DATA_TYPE_UINT16:
-		case DATA_TYPE_INT16:
-			pShortNvData = (unsigned short*)pProtocolSetDlg->m_nv_data;
-			data_len = 0;
+	case DATA_TYPE_UINT16:
+	case DATA_TYPE_INT16:
+		pShortNvData = (unsigned short*)pProtocolSetDlg->m_nv_data;
+		data_len = 0;
 
-			short_ptr = LPSTR(LPCTSTR(CStrData));
-			devide_ptr = strtok_s(short_ptr, " ", &pContxtPtr);
+		short_ptr = LPSTR(LPCTSTR(CStrData));
+		devide_ptr = strtok_s(short_ptr, " ", &pContxtPtr);
+		if (devide_ptr)
+			pShortNvData[data_len++] = (unsigned short)strtoul(devide_ptr, NULL, 10);
+		while (devide_ptr != NULL)
+		{
+			devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
 			if (devide_ptr)
 				pShortNvData[data_len++] = (unsigned short)strtoul(devide_ptr, NULL, 10);
-			while (devide_ptr != NULL)
-			{
-				devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
-				if (devide_ptr)
-					pShortNvData[data_len++] = (unsigned short)strtoul(devide_ptr,NULL, 10);
-			}
-			data_len *= 2;
-			break;
+		}
+		data_len *= 2;
+		break;
 
-		case DATA_TYPE_WORD_HEX:
-			data_len = 0;
-			pShortNvData = (unsigned short*)pProtocolSetDlg->m_nv_data;
+	case DATA_TYPE_WORD_HEX:
+		data_len = 0;
+		pShortNvData = (unsigned short*)pProtocolSetDlg->m_nv_data;
 
-			short_ptr = LPSTR(LPCTSTR(CStrData));
-			devide_ptr = strtok_s(short_ptr, " ", &pContxtPtr);
+		short_ptr = LPSTR(LPCTSTR(CStrData));
+		devide_ptr = strtok_s(short_ptr, " ", &pContxtPtr);
+		if (devide_ptr)
+			pShortNvData[data_len++] = (unsigned short)strtoul(devide_ptr, NULL, 16);
+		while (devide_ptr != NULL)
+		{
+			devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
 			if (devide_ptr)
 				pShortNvData[data_len++] = (unsigned short)strtoul(devide_ptr, NULL, 16);
-			while (devide_ptr != NULL)
-			{
-				devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
-				if (devide_ptr)
-					pShortNvData[data_len++] = (unsigned short)strtoul(devide_ptr, NULL, 16);
-			}
-			data_len *= 2;
-			break;
+		}
+		data_len *= 2;
+		break;
 
-		case DATA_TYPE_BIN32:
-			pIntNvData = (unsigned int*)pProtocolSetDlg->m_nv_data;
-			data_len = 0;
+	case DATA_TYPE_BIN32:
+		pIntNvData = (unsigned int*)pProtocolSetDlg->m_nv_data;
+		data_len = 0;
 
-			int_ptr = LPSTR(LPCTSTR(CStrData));
-			devide_ptr = strtok_s(int_ptr, " ", &pContxtPtr);
+		int_ptr = LPSTR(LPCTSTR(CStrData));
+		devide_ptr = strtok_s(int_ptr, " ", &pContxtPtr);
+		if (devide_ptr)
+			pIntNvData[data_len++] = (unsigned short)strtoul(devide_ptr, NULL, 16);
+		while (devide_ptr != NULL)
+		{
+			devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
 			if (devide_ptr)
 				pIntNvData[data_len++] = (unsigned short)strtoul(devide_ptr, NULL, 16);
-			while (devide_ptr != NULL)
-			{
-				devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
-				if (devide_ptr)
-					pIntNvData[data_len++] = (unsigned short)strtoul(devide_ptr, NULL, 16);
-			}
-			data_len *= 4;
-			break;
+		}
+		data_len *= 4;
+		break;
 
 
-		case DATA_TYPE_UINT32:
-		case DATA_TYPE_INT32:
-			data_len = 0;
-			pIntNvData = (unsigned int*)pProtocolSetDlg->m_nv_data;
+	case DATA_TYPE_UINT32:
+	case DATA_TYPE_INT32:
+		data_len = 0;
+		pIntNvData = (unsigned int*)pProtocolSetDlg->m_nv_data;
 
-			int_ptr = LPSTR(LPCTSTR(CStrData));
-			devide_ptr = strtok_s(int_ptr, " ", &pContxtPtr);
+		int_ptr = LPSTR(LPCTSTR(CStrData));
+		devide_ptr = strtok_s(int_ptr, " ", &pContxtPtr);
+		if (devide_ptr)
+			pIntNvData[data_len++] = (unsigned int)strtoul(devide_ptr, NULL, 10);
+		while (devide_ptr != NULL)
+		{
+			devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
 			if (devide_ptr)
-				pIntNvData[data_len++] = (unsigned int)strtoul(devide_ptr,NULL, 10);
-			while (devide_ptr != NULL)
-			{
-				devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
-				if (devide_ptr)
-					pIntNvData[data_len++] = (unsigned int)strtoul(devide_ptr, NULL, 10);
-			}
-			data_len *= 4;
-			break;
-		case DATA_TYPE_DWORD_HEX:
-			data_len = 0;
-			pIntNvData = (unsigned int*)pProtocolSetDlg->m_nv_data;
+				pIntNvData[data_len++] = (unsigned int)strtoul(devide_ptr, NULL, 10);
+		}
+		data_len *= 4;
+		break;
+	case DATA_TYPE_DWORD_HEX:
+		data_len = 0;
+		pIntNvData = (unsigned int*)pProtocolSetDlg->m_nv_data;
 
-			int_ptr = LPSTR(LPCTSTR(CStrData));
-			devide_ptr = strtok_s(int_ptr, " ", &pContxtPtr);
+		int_ptr = LPSTR(LPCTSTR(CStrData));
+		devide_ptr = strtok_s(int_ptr, " ", &pContxtPtr);
+		if (devide_ptr)
+			pIntNvData[data_len++] = (unsigned int)strtoul(devide_ptr, NULL, 16);
+		while (devide_ptr != NULL)
+		{
+			devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
 			if (devide_ptr)
-				pIntNvData[data_len++] = (unsigned int)strtoul(devide_ptr,NULL, 16);
-			while (devide_ptr != NULL)
-			{
-				devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
-				if (devide_ptr)
-					pIntNvData[data_len++] = (unsigned int)strtoul(devide_ptr, NULL, 16);
-			}
-			data_len *= 4;
-			break;
+				pIntNvData[data_len++] = (unsigned int)strtoul(devide_ptr, NULL, 16);
+		}
+		data_len *= 4;
+		break;
 
-		case DATA_TYPE_BIN64:
-			data_len = 0;
-			pInt64NvData = (unsigned __int64*)pProtocolSetDlg->m_nv_data;
+	case DATA_TYPE_BIN64:
+		data_len = 0;
+		pInt64NvData = (unsigned __int64*)pProtocolSetDlg->m_nv_data;
 
-			int64_ptr = LPSTR(LPCTSTR(CStrData));
-			devide_ptr = strtok_s(int64_ptr, " ", &pContxtPtr);
+		int64_ptr = LPSTR(LPCTSTR(CStrData));
+		devide_ptr = strtok_s(int64_ptr, " ", &pContxtPtr);
+		if (devide_ptr)
+			pInt64NvData[data_len++] = (unsigned __int64)_strtoui64(devide_ptr, NULL, 2);
+
+		while (devide_ptr != NULL)
+		{
+			devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
 			if (devide_ptr)
 				pInt64NvData[data_len++] = (unsigned __int64)_strtoui64(devide_ptr, NULL, 2);
+		}
+		data_len *= 8;
+		break;
 
-			while (devide_ptr != NULL)
-			{
-				devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
-				if (devide_ptr)
-					pInt64NvData[data_len++] = (unsigned __int64)_strtoui64(devide_ptr, NULL, 2);
-			}
-			data_len *= 8;
-			break;
+	case DATA_TYPE_UINT64:
+	case DATA_TYPE_INT64:
+		data_len = 0;
+		pInt64NvData = (unsigned __int64*)pProtocolSetDlg->m_nv_data;
 
-		case DATA_TYPE_UINT64:
-		case DATA_TYPE_INT64:
-			data_len = 0;
-			pInt64NvData = (unsigned __int64*)pProtocolSetDlg->m_nv_data;
+		int64_ptr = LPSTR(LPCTSTR(CStrData));
+		devide_ptr = strtok_s(int64_ptr, " ", &pContxtPtr);
+		if (devide_ptr)
+			pInt64NvData[data_len++] = (unsigned __int64)_strtoui64(devide_ptr, NULL, 10);
 
-			int64_ptr = LPSTR(LPCTSTR(CStrData));
-			devide_ptr = strtok_s(int64_ptr, " ", &pContxtPtr);
+		while (devide_ptr != NULL)
+		{
+			devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
 			if (devide_ptr)
-				pInt64NvData[data_len++] = (unsigned __int64)_strtoui64(devide_ptr,NULL,10);
+				pInt64NvData[data_len++] = (unsigned __int64)_strtoui64(devide_ptr, NULL, 10);
+		}
+		data_len *= 8;
+		break;
 
-			while (devide_ptr != NULL)
-			{
-				devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
-				if (devide_ptr)
-					pInt64NvData[data_len++] = (unsigned __int64)_strtoui64(devide_ptr,NULL,10);
-			}
-			data_len *= 8;
-			break;	
+	case DATA_TYPE_QWORD_HEX:
+		data_len = 0;
+		pInt64NvData = (unsigned __int64*)pProtocolSetDlg->m_nv_data;
 
-		case DATA_TYPE_QWORD_HEX:
-			data_len = 0;
-			pInt64NvData = (unsigned __int64*)pProtocolSetDlg->m_nv_data;
+		int64_ptr = LPSTR(LPCTSTR(CStrData));
+		devide_ptr = strtok_s(int64_ptr, " ", &pContxtPtr);
+		if (devide_ptr)
+			pInt64NvData[data_len++] = (unsigned __int64)_strtoui64(devide_ptr, NULL, 16);
 
-			int64_ptr = LPSTR(LPCTSTR(CStrData));
-			devide_ptr = strtok_s(int64_ptr, " ", &pContxtPtr);
+		while (devide_ptr != NULL)
+		{
+			devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
 			if (devide_ptr)
-				pInt64NvData[data_len++] = (unsigned __int64)_strtoui64(devide_ptr,NULL,16);
+				pInt64NvData[data_len++] = (unsigned __int64)_strtoui64(devide_ptr, NULL, 16);
+		}
+		data_len *= 8;
+		break;
 
-			while (devide_ptr != NULL)
-			{
-				devide_ptr = strtok_s(NULL, " ", &pContxtPtr);
-				if (devide_ptr)
-					pInt64NvData[data_len++] = (unsigned __int64)_strtoui64(devide_ptr,NULL,16);
-			}
-			data_len *= 8;
-			break;
-
-		case DATA_TYPE_STRING:
-			memcpy(pProtocolSetDlg->m_nv_data, LPSTR(LPCTSTR(CStrData)), CStrData.GetLength());
-			pProtocolSetDlg->m_nv_data_length = CStrData.GetLength();
-			data_len = CStrData.GetLength();
-			break;
+	case DATA_TYPE_STRING:
+		memcpy(pProtocolSetDlg->m_nv_data, LPSTR(LPCTSTR(CStrData)), CStrData.GetLength());
+		pProtocolSetDlg->m_nv_data_length = CStrData.GetLength();
+		data_len = CStrData.GetLength();
+		break;
 	}
-	CStrData = ConvertDataFormat(m_combo_nv_data_type.GetCurSel(), pProtocolSetDlg->m_nv_data, sizeof(Response.nv_read.item_data));
+	return data_len;
+}
+
+
+int CProtocolSetDlg::UpdateSetData() 
+{
+	CString CStrData;
+	int data_len;
+	data_len = ConvertString2DataFormat();
+
+	CStrData = ConvertDataFormat2String(m_combo_nv_data_type.GetCurSel(), pProtocolSetDlg->m_nv_data, data_len);
 	m_editDisplay.SetWindowText(CStrData);
 	m_pre_nv_data_type = m_combo_nv_data_type.GetCurSel();
 	return data_len;
@@ -1078,7 +1033,7 @@ void CProtocolSetDlg::OnSelendokComboNvDataType()
 		return;
 	}
 
-	CStrData = ConvertDataFormat(m_combo_nv_data_type.GetCurSel(), pProtocolSetDlg->m_nv_data, pProtocolSetDlg->m_nv_data_length);
+	CStrData = ConvertDataFormat2String(m_combo_nv_data_type.GetCurSel(), pProtocolSetDlg->m_nv_data, pProtocolSetDlg->m_nv_data_length);
 	m_editDisplay.SetWindowTextA(CStrData);
 
 	m_pre_nv_data_type = m_combo_nv_data_type.GetCurSel();
@@ -1116,7 +1071,7 @@ BOOL CProtocolSetDlg::PreTranslateMessage(MSG* pMsg)
 	return CDialog::PreTranslateMessage(pMsg);
 }
 
-CString CProtocolSetDlg::ConvertDataFormat(int data_type, byte* source, int length)
+CString CProtocolSetDlg::ConvertDataFormat2String(int data_type, byte* source, int length)
 {
 	CString CStrTemp;
 	CString CStrTarget;
@@ -1133,6 +1088,7 @@ CString CProtocolSetDlg::ConvertDataFormat(int data_type, byte* source, int leng
 	CStrTarget.Empty();
 
 	m_combo_nv_data_type.SetCurSel(data_type);
+	m_pre_nv_data_type = m_combo_nv_data_type.GetCurSel();
 
 	switch (data_type)
 	{
@@ -1391,7 +1347,7 @@ void CProtocolSetDlg::UpdateCustomButtonData()
 			if (pWnd == NULL)
 				pWnd = m_dlgtab3.GetDlgItem(CustomButton[index].ctrl_id);
 
-			if(pWnd != NULL)
+			if (pWnd != NULL)
 				pWnd->SetWindowText(m_pElement->Attribute("Desc"));
 
 			CStrTemp = m_pElement->Attribute("Oprt");
@@ -1486,7 +1442,7 @@ unsigned int CProtocolSetDlg::OpenFileHander(CString CurPath, unsigned int oflag
 	int pkt_len = FPOS(efs2_diag_open_req_type, path) + CurPath.GetLength()+1; // sizeof(efs2_diag_open_req_type);
 	memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 	{
@@ -1511,11 +1467,11 @@ void CProtocolSetDlg::CloseFileHandle(int fd)
 	Request.efs2_req.hdr.subsys_cmd_code = EFS2_DIAG_CLOSE;
 	Request.efs2_req.close.fd = fd;
 	int pkt_len = sizeof(efs2_diag_close_req_type);
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 }
 
 
-void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
+void CProtocolSetDlg::OnCustomBtnProcess(CommandButtonEnumType button_id)
 {
 	// TODO: 여기에 컨트롤 알림 처리기 코드를 추가합니다.
 	int nRet = 0;
@@ -1528,16 +1484,16 @@ void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
 	int buf_len;
 	int pkt_len;
 	int length;
-
-
+	CommandButtonEnumType btn_id;
+	static CString mPrevItemID = _T("");
 	if (!m_Port.m_SerialComm.GetOpenFlag())
 	{
-		AfxMessageBox(_T("Comport Not Yet Opened. First Connect Comport!"));
-		m_editStatus.SetWindowText(_T("Comport Not Yet Opened. First Connect Comport!"));
+		m_Port.m_SerialComm.DispError();
 		return;
 	}
 
 	m_editStatus.SetWindowText("");
+	btn_id = (CommandButtonEnumType)((int)button_id - 21);
 
 	if (CustomButton[btn_id].ItemType == NV_TYPE)
 	{
@@ -1553,7 +1509,7 @@ void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
 
 
 
-			nRet = m_Port.AsyncTxRx(&Request, &Response, sizeof(DIAG_SUBSYS_CMD_F_REQ_TYPE), 3000, FALSE);
+			nRet = m_Port.AsyncTxRx(&Request, &Response, sizeof(DIAG_SUBSYS_CMD_F_REQ_TYPE), 1000, FALSE);
 			if (nRet != RX_ACK || Response.subsys_cmd_rsp.hdr.command_code != DIAG_SUBSYS_CMD_F)
 			{
 				AfxMessageBox(_T("Receive Packet Fail"));
@@ -1562,6 +1518,7 @@ void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
 
 			if (Response.subsys_cmd_rsp.cmd.nv_read.nv_stat == NV_DONE_S)
 			{
+ 				mPrevItemID = CustomButton[btn_id].ItemID;
 				if ((CustomButton[btn_id].Length <= 0) || CustomButton[btn_id].Length > sizeof(Response.subsys_cmd_rsp.cmd.nv_read))
 					length = sizeof(Response.subsys_cmd_rsp.cmd.nv_read);
 				else
@@ -1570,7 +1527,7 @@ void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
 				ZeroMemory(pProtocolSetDlg->m_nv_data, sizeof(pProtocolSetDlg->m_nv_data));
 				memcpy(pProtocolSetDlg->m_nv_data, (unsigned char*)&Response.subsys_cmd_rsp.cmd.nv_read.item_data, length);
 				pProtocolSetDlg->m_nv_data_length = length;
-				CString Data = CProtocolSetDlg::ConvertDataFormat(CustomButton[btn_id].Format, (unsigned char*)&Response.subsys_cmd_rsp.cmd.nv_read.item_data, length);
+				CString Data = CProtocolSetDlg::ConvertDataFormat2String(CustomButton[btn_id].Format, (unsigned char*)&Response.subsys_cmd_rsp.cmd.nv_read.item_data, length);
 				m_editDisplay.SetWindowText(Data);
 				m_editStatus.SetWindowText(_T("Received Packet Success!!"));
 			}
@@ -1594,6 +1551,16 @@ void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
 				AfxMessageBox(_T("NV Value Not Yet Set!!"));
 				return;
 			}
+
+			if (mPrevItemID != CustomButton[btn_id].ItemID)
+			{
+				int result = AfxMessageBox(_T("Write ID is different with previouse read operation ID?"), MB_ICONWARNING);
+				if (result != IDYES)
+				{
+					m_editStatus.SetWindowText(_T("First read item and then modify it"));
+					return;
+				}
+			}
 			if (IDYES != AfxMessageBox(_T("Confirm to set data?"), MB_YESNO))
 				return;
 
@@ -1606,7 +1573,7 @@ void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
 
 			CProtocolSetDlg::UpdateSetData();
 
-			nRet = m_Port.AsyncTxRx(&Request, &Response, sizeof(DIAG_SUBSYS_CMD_F_REQ_TYPE), 3000, FALSE);
+			nRet = m_Port.AsyncTxRx(&Request, &Response, sizeof(DIAG_SUBSYS_CMD_F_REQ_TYPE), 1000, FALSE);
 			if (nRet != RX_ACK || Response.subsys_cmd_rsp.hdr.command_code != DIAG_SUBSYS_CMD_F)
 			{
 				AfxMessageBox(_T("Receive Packet Fail"));
@@ -1615,6 +1582,7 @@ void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
 
 			if (Response.subsys_cmd_rsp.cmd.nv_write.nv_stat == NV_DONE_S)
 			{
+				mPrevItemID = CustomButton[btn_id].ItemID;
 				if ((CustomButton[btn_id].Length <= 0) || CustomButton[btn_id].Length > sizeof(Response.subsys_cmd_rsp.cmd.nv_write))
 					length = sizeof(Response.subsys_cmd_rsp.cmd.nv_write);
 				else
@@ -1622,7 +1590,7 @@ void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
 				ZeroMemory(pProtocolSetDlg->m_nv_data,sizeof(pProtocolSetDlg->m_nv_data));
 				memcpy(pProtocolSetDlg->m_nv_data, (unsigned char*)&Response.subsys_cmd_rsp.cmd.nv_read.item_data, length);
 				pProtocolSetDlg->m_nv_data_length = length;
-				CString Data = CProtocolSetDlg::ConvertDataFormat(CustomButton[btn_id].Format, (unsigned char*)&Response.subsys_cmd_rsp.cmd.nv_read.item_data, length);
+				CString Data = CProtocolSetDlg::ConvertDataFormat2String(CustomButton[btn_id].Format, (unsigned char*)&Response.subsys_cmd_rsp.cmd.nv_read.item_data, length);
 				m_editDisplay.SetWindowText(Data);
 				m_editStatus.SetWindowText(_T("Received Packet Success!!"));
 			}
@@ -1668,7 +1636,7 @@ void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
 				int pkt_len = sizeof(efs2_diag_read_req_type);
 				memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-				nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+				nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 				if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 				{
@@ -1680,7 +1648,7 @@ void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
 				{
 					memcpy(pProtocolSetDlg->m_nv_data + offset, Response.efs2_rsp.read.data, Response.efs2_rsp.read.bytes_read);
 					pProtocolSetDlg->m_nv_data_length += Response.efs2_rsp.read.bytes_read;
-					CString Data = CProtocolSetDlg::ConvertDataFormat(CustomButton[btn_id].Format, (unsigned char*)Response.efs2_rsp.read.data, Response.efs2_rsp.read.bytes_read);
+					CString Data = ConvertDataFormat2String(CustomButton[btn_id].Format, (unsigned char*)Response.efs2_rsp.read.data, Response.efs2_rsp.read.bytes_read);
 					length = m_editDisplay.GetWindowTextLength();
 					m_editDisplay.SetSel(length, length);
 					m_editDisplay.ReplaceSel(Data);
@@ -1696,7 +1664,10 @@ void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
 			} while (Response.efs2_rsp.read.bytes_read >= FS_DIAG_MAX_READ_REQ);
 
 			if (Response.efs2_rsp.read.diag_errno == ENOERR)
-				m_editStatus.SetWindowText(_T("Received Packet Success!!"));			
+			{
+				mPrevItemID = CustomButton[btn_id].ItemID;
+				m_editStatus.SetWindowText(_T("Received Packet Success!!"));
+			}
 
 			CProtocolSetDlg::CloseFileHandle(fd);
 		}
@@ -1708,6 +1679,17 @@ void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
 				AfxMessageBox(_T("EFS Value Not Yet Set!!"));
 				return;
 			}
+
+			if (mPrevItemID != CustomButton[btn_id].ItemID)
+			{
+				int result = AfxMessageBox(_T("Write ID is different with previouse read operation ID!"), MB_ICONWARNING);
+				if (result != IDYES)
+				{
+					m_editStatus.SetWindowText(_T("First read item and then modify it"));
+					return;
+				}
+			}
+
 			if (IDYES != AfxMessageBox(_T("Confirm to set data?"), MB_YESNO))
 				return;
 
@@ -1721,12 +1703,12 @@ void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
 				return;
 			}
 
+			ZeroMemory(pProtocolSetDlg->m_nv_data, sizeof(pProtocolSetDlg->m_nv_data));
+
 			buf_len = CProtocolSetDlg::UpdateSetData();  //pProtocolSetDlg->m_nv_data 에 값이 Update 됨..
 
 			offset = 0;
 			bytes_left = buf_len;
-			ZeroMemory(pProtocolSetDlg->m_nv_data, sizeof(pProtocolSetDlg->m_nv_data));
-
 			do {
 				Request.efs2_req.hdr.command_code = DIAG_SUBSYS_CMD_F;
 				Request.efs2_req.hdr.subsys_id = DINAMIC_SELECT_FS;
@@ -1740,7 +1722,7 @@ void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
 				pProtocolSetDlg->m_nv_data_length += req_write_len;
 				pkt_len = req_write_len + FPOS(efs2_diag_write_req_type, data);
 
-				nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+				nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 				if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 				{
@@ -1761,13 +1743,16 @@ void CProtocolSetDlg::OnCustomBtnProcess(int btn_id)
 			} while (bytes_left > 0);
 
 			CProtocolSetDlg::CloseFileHandle(fd);
-			if (Response.efs2_rsp.write.diag_errno == NOERROR &&  bytes_left == 0)
+			if (Response.efs2_rsp.write.diag_errno == NOERROR && bytes_left == 0)
+			{
+				mPrevItemID = CustomButton[btn_id].ItemID;
 				m_editStatus.SetWindowText(_T("Write Packet Success!!"));
+			}
 		}
 
 	}
 
-	PreActiveGetControlButton = CustomButton[btn_id].ctrl_id;
+	PreActiveGetControlButton = btn_id;
 }
 
 void CProtocolSetDlg::OnBnClickedButtonDumpNv()
@@ -1778,15 +1763,13 @@ void CProtocolSetDlg::OnBnClickedButtonDumpNv()
 	CFile f;
 	CArchive *ar = NULL;
 	CString strIndex;
-	int tbl_size;
 	CString StrTemp;
+	BOOL bGetSuccess = FALSE;
 
 	nvim_item_info2_type nvim_item;
-
 	if (!m_Port.m_SerialComm.GetOpenFlag())
 	{
-		m_editStatus.SetWindowText(_T("Comport Not Yet Opened. First Connect Comport!"));
-		AfxMessageBox(_T("Comport Not Yet Opened. First Connect Comport!"));
+		m_Port.m_SerialComm.DispError();
 		return;
 	}
 
@@ -1801,25 +1784,35 @@ void CProtocolSetDlg::OnBnClickedButtonDumpNv()
 		return;
 	}
 	
+	if (!GetAndSortNvDataFromXML())
+	{
+		return;
+	}
 
+	::AfxBeginThread(ThreadNvDumpingPopup, this, THREAD_PRIORITY_HIGHEST);
+	
 	Request.subsys_cmd_req.hdr.command_code = DIAG_SUBSYS_CMD_F;
 	Request.subsys_cmd_req.hdr.subsys_id = DIAG_SUBSYS_NV;
 	Request.subsys_cmd_req.hdr.subsys_cmd_code = DIAG_SUBSYS_NV_READ_EXT_F;
 	Request.subsys_cmd_req.cmd.nv_read.context = mMultiSim.GetCurSel();
 
 
-	NvDumpJobFinished = FALSE;
 	bCanceledByUser = FALSE;
 	NvDumpNvID = 0;
 	NvDumpPcFileName.Empty();
-	::AfxBeginThread(ThreadNvDumpingPopup, this, THREAD_PRIORITY_LOWEST);
 	
+	g_PopUpDlgEvent.Lock();
+	::PostMessage(HndNvDumpPopupDlg, _PROGRESS_UPDATE_, 0, 0);
+
 
 	for (i = 0; i < nvim_item_info2_table.GetCount(); i++)
 	{
 		g_usercancel_cs.Lock();
 		if (bCanceledByUser)
+		{
+			g_usercancel_cs.Unlock();
 			break;
+		}
 		g_usercancel_cs.Unlock();
 
 		nvim_item = nvim_item_info2_table.GetAt(i);
@@ -1827,15 +1820,13 @@ void CProtocolSetDlg::OnBnClickedButtonDumpNv()
 			continue;
 
 		Request.subsys_cmd_req.cmd.nv_read.item = nvim_item.item_id;
-		NvDumpNvID = nvim_item.item_id;
-
 		Request.subsys_cmd_req.cmd.nv_read.context = mMultiSim.GetCurSel();
 
 		if ((nvim_item.array_size == 0) || (bIncludeArrayItem == FALSE))
 		{
 			Request.subsys_cmd_req.cmd.nv_read.item_data.pref_mode.nam = 0;
 			ZeroMemory(&Response.subsys_cmd_rsp.cmd.nv_read.item_data, sizeof(Response.subsys_cmd_rsp.cmd.nv_read.item_data));
-			nRet = m_Port.AsyncTxRx(&Request, &Response, sizeof(DIAG_SUBSYS_CMD_F_REQ_TYPE), 3000, FALSE);
+			nRet = m_Port.AsyncTxRx(&Request, &Response, sizeof(DIAG_SUBSYS_CMD_F_REQ_TYPE), 1000, TRUE);
 			if (nRet != RX_ACK || Response.subsys_cmd_rsp.hdr.command_code != DIAG_SUBSYS_CMD_F)
 			{
 				//	AfxMessageBox(_T("Receive Packet Fail"));
@@ -1843,6 +1834,7 @@ void CProtocolSetDlg::OnBnClickedButtonDumpNv()
 			}
 			else if (Response.subsys_cmd_rsp.cmd.nv_read.nv_stat == NV_DONE_S)
 			{
+				NvDumpNvID = nvim_item.item_id;
 				if (strlen(nvim_item.name) > 0)
 					strIndex.Format("%05d(%s)", NvDumpNvID, nvim_item.name);
 				else
@@ -1857,6 +1849,7 @@ void CProtocolSetDlg::OnBnClickedButtonDumpNv()
 					else
 						f.Write((const void*)&Response.subsys_cmd_rsp.cmd.nv_read.item_data, sizeof(Response.subsys_cmd_rsp.cmd.nv_read.item_data));
 					f.Close();
+					bGetSuccess = TRUE;
 				}
 			}
 			else if (Response.subsys_cmd_rsp.cmd.nv_read.nv_stat == NV_NOTACTIVE_S)
@@ -1874,16 +1867,11 @@ void CProtocolSetDlg::OnBnClickedButtonDumpNv()
 		{
 			for (j = 0; j < nvim_item.array_size; j++)
 			{
-				g_usercancel_cs.Lock();
-				if (bCanceledByUser)
-					break;
-				g_usercancel_cs.Unlock();
-
 				Request.subsys_cmd_req.cmd.nv_read.item_data.pref_mode.nam = j;
 
 				ZeroMemory(&Response.subsys_cmd_rsp.cmd.nv_read.item_data, sizeof(Response.subsys_cmd_rsp.cmd.nv_read.item_data));
 
-				nRet = m_Port.AsyncTxRx(&Request, &Response, sizeof(DIAG_SUBSYS_CMD_F_REQ_TYPE), 3000, FALSE);
+				nRet = m_Port.AsyncTxRx(&Request, &Response, sizeof(DIAG_SUBSYS_CMD_F_REQ_TYPE), 1000, FALSE);
 				if (nRet != RX_ACK || Response.subsys_cmd_rsp.hdr.command_code != DIAG_SUBSYS_CMD_F)
 				{
 					//	AfxMessageBox(_T("Receive Packet Fail"));
@@ -1891,6 +1879,7 @@ void CProtocolSetDlg::OnBnClickedButtonDumpNv()
 				}
 				else if (Response.subsys_cmd_rsp.cmd.nv_read.nv_stat == NV_DONE_S)
 				{
+					NvDumpNvID = nvim_item.item_id;
 					if (strlen(nvim_item.name) > 0)
 						strIndex.Format("%05d_%d(%s)", NvDumpNvID, j, nvim_item.name);
 					else
@@ -1905,6 +1894,7 @@ void CProtocolSetDlg::OnBnClickedButtonDumpNv()
 						else
 							f.Write((const void*)&Response.subsys_cmd_rsp.cmd.nv_read.item_data, sizeof(Response.subsys_cmd_rsp.cmd.nv_read.item_data));
 						f.Close();
+						bGetSuccess = TRUE;
 					}
 				}
 				else if (Response.subsys_cmd_rsp.cmd.nv_read.nv_stat == NV_NOTACTIVE_S)
@@ -1919,16 +1909,20 @@ void CProtocolSetDlg::OnBnClickedButtonDumpNv()
 				}
 			} //j array_size
 		}//else //arrary_size > 0
+		if (bGetSuccess)
+		{
+			::PostMessage(HndNvDumpPopupDlg, _PROGRESS_UPDATE_, i, 0);
+			bGetSuccess = FALSE;
+		}
 	}//for (i = 0; i < nvim_item_info2_table.GetCount(); i++)
 
-	NvDumpJobFinished = TRUE;
-
+	::PostMessage(HndNvDumpPopupDlg, _PROGRESS_CLOSE_, 0, 0);
 
 	if(pProtocolSetDlg->bCanceledByUser)
 		AfxMessageBox("NV Dump Job was canceled by User!!", MB_ICONERROR);
 	else
 	{
-		AfxMessageBox("NV Dump Job Finished");
+		//AfxMessageBox("NV Dump Job Finished");
 		if (bOpenDumpFolder)
 		{
 			StrTemp.Format("explorer.exe %s", NvDumpPcPath);
@@ -1949,35 +1943,35 @@ UINT ThreadNvDumpingPopup(LPVOID pParam)
 
 
 
-void CProtocolSetDlg::GetAndSortNvDataFromXML()
+BOOL CProtocolSetDlg::GetAndSortNvDataFromXML()
 {
 	tinyxml2::XMLDocument m_xmlDocument;
 	tinyxml2::XMLNode *m_pNode;
 	tinyxml2::XMLError m_error;
 	tinyxml2::XMLElement* m_pElement;
 	CString CStrTemp;
-	BOOL is_present;
-	int item_size;
-	int array_size;
 	CString strItemName;
 
 	nvim_item_info2_type nvim_item;
 	nvim_item_info2_table.RemoveAll();
 
-	m_error = m_xmlDocument.LoadFile("NVItemData.xml");
+	m_error = m_xmlDocument.LoadFile("NvItemData.xml");
 	if (m_error == tinyxml2::XML_ERROR_FILE_NOT_FOUND)
 	{
 		AfxMessageBox("NVItemData.xml could not be found!");
-		return;
+		return FALSE;
 	}
 	else if (m_error != tinyxml2::XML_SUCCESS)
 	{
 		AfxMessageBox("NVItemData.xml could not be parsed!");
-		return;
+		return FALSE;
 	}
 	m_pNode = m_xmlDocument.FirstChild();
 	if (m_pNode == NULL)
-		return;
+	{
+		AfxMessageBox("NVItemData.xml could not be parsed!");
+		return FALSE;
+	}
 	m_pElement = m_pNode->FirstChildElement("NvItem");
 	
 	while (m_pElement != NULL){
@@ -1996,7 +1990,7 @@ void CProtocolSetDlg::GetAndSortNvDataFromXML()
 		m_pElement = m_pElement->NextSiblingElement();
 	}
 	QSortCArray(nvim_item_info2_table, CompareNvID);
-
+	return TRUE;
 }
 
 
@@ -2009,7 +2003,59 @@ void CProtocolSetDlg::OnDropdownComboUsbPort()
 		OnDisconnect();
 	}
 }
+void CProtocolSetDlg::OnConnect()
+{
+	CString CStrPort;
+	int CurSelId;
 
+	if (m_Port.m_SerialComm.GetOpenFlag())
+	{
+		OnDisconnect();
+		return;
+	}
+
+	if (m_combo_usb_port.GetCount() == 0)
+	{
+		AfxMessageBox("Port is not selected");
+		m_editStatus.SetWindowText("Port is not selected");
+		return;
+	}
+
+	CurSelId = m_combo_usb_port.GetCurSel();
+	if(m_nUSBPort_ID >= 0xFF)
+	{
+		AfxMessageBox("Port is not selected");
+		m_editStatus.SetWindowText("Port is not selected");
+		return;
+	}
+
+	m_combo_usb_port.GetLBText(CurSelId, CStrPort);
+	m_nUSBPort_ID = _ttoi(CStrPort.Mid(3)) -1;
+
+	if(m_Port.m_SerialComm.GetOpenFlag())
+	{
+		m_editStatus.SetWindowText("Already Opened");
+		return;
+	}
+	
+
+	m_Port.m_SerialComm.SetPort((COMM_PORT)m_nUSBPort_ID);
+	m_Port.m_SerialComm.SetBaudRate(38400);
+	if (!m_Port.m_SerialComm.Open()) 
+	{	
+		AfxMessageBox("Port open was failed");
+		m_editStatus.SetWindowText("Port open was failed");
+		return;
+	}
+
+	//AfxMessageBox(_T("Comport Open Success!!");
+	m_editStatus.SetWindowText("Comport Open Success!!");
+	DrawConnectStatus();
+
+	//for(int j= 0; j< num_Getbutton; j++)
+//		GetDlgItem(ControlGetbuttonarrary[j])->EnableWindow(true);
+
+}
 
 void CProtocolSetDlg::OnBnClickedButtonEditCustomMenu()
 {
@@ -2018,4 +2064,20 @@ void CProtocolSetDlg::OnBnClickedButtonEditCustomMenu()
 	CString CmdString;
 	CmdString.Format("%s CustomMenu.xml", EditToolName);
 	WinExec(CmdString, SW_SHOW);
+}
+
+
+void CProtocolSetDlg::OnBnClickedButtonEditNvItem()
+{
+	// TODO: Add your control notification handler code here
+	CString CmdString;
+	CmdString.Format("%s NvItemData.xml", EditToolName);
+	WinExec(CmdString, SW_SHOW);
+}
+
+
+afx_msg LRESULT CProtocolSetDlg::OnPortWasDetached(WPARAM wParam, LPARAM lParam)
+{
+	DrawConnectStatus();
+	return 0;
 }

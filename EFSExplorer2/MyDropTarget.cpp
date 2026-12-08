@@ -13,7 +13,7 @@
 
 #include "..\Communication\EnumSerial.h"
 #include "..\Communication\Port.h"
-#include "..\Communication\PacketProcess.h"
+#include "..\Communication\Diagpkt.h"
 #include "..\Communication\Fs_fcntl.h"
 
 // CMyDropTarget
@@ -165,7 +165,7 @@ BOOL CMyDropTarget::OnDrop(CWnd* pWnd, COleDataObject* pDataObject, DROPEFFECT d
 		int nSelectedImage;
 		pTree->GetItemImage(hDropItem, nImage, nSelectedImage);
 
-		if (nImage != 0) //Folder 가 아닌 경우
+		if (nImage != IMAGE_ICON_FOLDER) //Folder 가 아닌 경우
 			hDropItem = pTree->GetParentItem(hDropItem);
 
 		if (hDropItem == NULL)
@@ -197,6 +197,7 @@ void CMyDropTarget::DropFileFromPC(CTreeCtrl* pTree, CStringArray* pSource, HTRE
 	HTREEITEM hTreeItem;
 	efs2_diag_readdir_rsp_type* pProperty;
 	CArray <int>  FileSizeList;
+	BOOL bPopup = FALSE;
 	current = Target;
 	efsPath.Empty();
 
@@ -222,19 +223,19 @@ void CMyDropTarget::DropFileFromPC(CTreeCtrl* pTree, CStringArray* pSource, HTRE
 			AfxMessageBox(str, MB_ICONWARNING);
 			return;
 		}
-		FileSizeList.Add(cf.GetLength());
-		total_size += cf.GetLength();
+		FileSizeList.Add((int)cf.GetLength());
+		total_size += (int)cf.GetLength();
 		cf.Close();		
 	}
 
+	HndCopyingPopupDlg = NULL;
 	if ((total_size > 100 * 1024))
 	{
 		CopyingPCFileName.Empty();
-		CopiedCnt = 0;
 		CopyedEfsFileName.Empty();
-		SaveJobFinished = FALSE;
 		CopyingTotalCnt = pSource->GetCount();
 		pThreadDumpingPopup = ::AfxBeginThread(ThreadCopyingPopup, this, THREAD_PRIORITY_LOWEST);
+		bPopup = TRUE;
 	}
 
 	for (i = 0; i < pSource->GetCount(); i++)
@@ -246,7 +247,6 @@ void CMyDropTarget::DropFileFromPC(CTreeCtrl* pTree, CStringArray* pSource, HTRE
 		efsPathFileName.Replace("//", "/");
 
 		CopyingPCFileName = PcFileName;
-		CopiedCnt = i;
 		CopyedEfsFileName = efsPathFileName;
 
 
@@ -258,7 +258,7 @@ void CMyDropTarget::DropFileFromPC(CTreeCtrl* pTree, CStringArray* pSource, HTRE
 				break;
 			}
 		}
-		WriteFileDataFromPC(pTree, pSource->GetAt(i), efsPathFileName);
+		WriteFileDataFromPC(pTree, pSource->GetAt(i), efsPathFileName, bPopup);
 
 		hTreeItem = pTreeView->InsertItem(CopyingPCFileName, 2/* nImage */, 2/* nSelectedImage */, Target, TVI_LAST);
 
@@ -272,11 +272,13 @@ void CMyDropTarget::DropFileFromPC(CTreeCtrl* pTree, CStringArray* pSource, HTRE
 		pProperty->ctime = 0x12d53d80;
 
 		pTreeView->SetItemData(hTreeItem, (DWORD_PTR)pProperty);
-
+		if (HndCopyingPopupDlg)
+			::PostMessage(HndCopyingPopupDlg, _PROGRESS_UPDATE_, i, 0);
 	}
 	//pTreeView->CreateChildTree(Target);
+	if (HndCopyingPopupDlg)
+		::PostMessage(HndCopyingPopupDlg, _PROGRESS_CLOSE_, 0, 0);
 
-	SaveJobFinished = TRUE;
 }
 BOOL CMyDropTarget::DeleteDuplicatedItem(CString efsPath)
 {
@@ -288,7 +290,7 @@ void CMyDropTarget::CreateDummyFile(CTreeCtrl* pTree, CString efsPath)
 
 }
 
-void CMyDropTarget::WriteFileDataFromPC(CTreeCtrl* pTree, CString FileName, CString efsPathFileName)
+void CMyDropTarget::WriteFileDataFromPC(CTreeCtrl* pTree, CString FileName, CString efsPathFileName, BOOL bPopup)
 {
 	int pkt_len;
 	int nRet;
@@ -299,7 +301,6 @@ void CMyDropTarget::WriteFileDataFromPC(CTreeCtrl* pTree, CString FileName, CStr
 	int offset;
 	int32 bytes_left;
 	int32 req_write_len;
-	unsigned char buffer[1];
 	int buf_len;
 
 
@@ -312,7 +313,7 @@ void CMyDropTarget::WriteFileDataFromPC(CTreeCtrl* pTree, CString FileName, CStr
 	}
 
 
-	int file_len = cf.GetLength();
+	int file_len = (int)cf.GetLength();
 	buf_len = file_len;
 	pbuf = new byte[buf_len];
 	if (pbuf == NULL)
@@ -344,7 +345,7 @@ void CMyDropTarget::WriteFileDataFromPC(CTreeCtrl* pTree, CString FileName, CStr
 		memcpy(Request.efs2_req.write.data, pbuf + offset, req_write_len);
 		pkt_len = req_write_len + FPOS(efs2_diag_write_req_type, data);
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, bPopup);
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 		{
@@ -363,34 +364,6 @@ void CMyDropTarget::WriteFileDataFromPC(CTreeCtrl* pTree, CString FileName, CStr
 	} while (bytes_left > 0);
 
 	efsexplorerdoc->CloseFileHandle(fd);
-
-/*
-	buf_len = FPOS(efs2_diag_put_deprecated_req_type, data) + file_len + efsPathFileName.GetLength() + 2;
-	diag_req_type*	pRequest;
-	pRequest = (diag_req_type*)pbuf;
-	pRequest->efs2_req.hdr.command_code = DIAG_SUBSYS_CMD_F;
-	pRequest->efs2_req.hdr.subsys_id = DINAMIC_SELECT_FS;
-	pRequest->efs2_req.hdr.subsys_cmd_code = EFS2_DIAG_PUT_DEPRECATED;
-	pRequest->efs2_req.put_deprecated.data_length = file_len;
-	pRequest->efs2_req.put_deprecated.flags = 0xE1FF;
-	cf.Read(pRequest->efs2_req.put_deprecated.data, file_len);
-	StrCpy(pRequest->efs2_req.put_deprecated.data+file_len, efsPathFileName);
-	
-
-	pkt_len = buf_len ;
-
-	nRet = m_Port.AsyncTxRx(pRequest, &Response, pkt_len, 3000, FALSE);
-
-	if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
-	{
-		AfxMessageBox("Create File was Failed!", MB_ICONWARNING);
-	}
-
-	else if (Response.efs2_rsp.put_deprecated.diag_errno == ENOERR)
-	{
-		
-	}
-	*/
 
 	cf.Close();
 	delete(pbuf);

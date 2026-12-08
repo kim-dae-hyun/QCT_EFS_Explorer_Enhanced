@@ -76,6 +76,7 @@ public:
 	CWinThread *pThreadPortMonitirng;
 	afx_msg LRESULT OnPortDetached(WPARAM wParam, LPARAM lParam);
 	BOOL bFS_efs_modem;
+	virtual void OnUpdateFrameTitle(BOOL bAddToTitle);
 };
 
 

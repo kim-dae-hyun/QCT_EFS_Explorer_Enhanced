@@ -23,6 +23,80 @@
 
 #include "..\Communication\nvi_items.h"
 
+typedef enum
+{
+	NONE_BUTTON = 0,
+	GET_PREF_MODE_BUTTON,
+	SET_PREF_MODE_BUTTON,
+	GET_PREF_ACQ_MODE_BUTTON,
+	SET_PREF_ACQ_MODE_BUTTON,
+	GET_NETSEL_MODE_BUTTON,
+	SET_NETSEL_MODE_BUTTON,
+	GET_SRV_DOMAIN_BUTTON,
+	SET_SRV_DOMAIN_BUTTON,
+	GET_SECURITY_BUTTON,
+	SET_SECURITY_BUTTON,
+	GET_BAND_PREF_BUTTON,
+	SET_BAND_PREF_BUTTON,
+	GET_LTE_BAND_PREF_BUTTON,
+	SET_LTE_BAND_PREF_BUTTON,
+	GET_GCF_FLAG_BUTTON,
+	SET_GCF_FLAG_BUTTON,
+	GET_RX_DIVERSITY_BUTTON,
+	SET_RX_DIVERSITY_BUTTON,
+	GET_LTE_CATEGORY_BUTTON,
+	SET_LTE_CATEGORY_BUTTON,
+
+	CUSTOM101_BUTTON,
+	CUSTOM102_BUTTON,
+	CUSTOM111_BUTTON,
+	CUSTOM112_BUTTON,
+	CUSTOM121_BUTTON,
+	CUSTOM122_BUTTON,
+	CUSTOM131_BUTTON,
+	CUSTOM132_BUTTON,
+	CUSTOM141_BUTTON,
+	CUSTOM142_BUTTON,
+	CUSTOM151_BUTTON,
+	CUSTOM152_BUTTON,
+	CUSTOM161_BUTTON,
+	CUSTOM162_BUTTON,
+	CUSTOM171_BUTTON,
+	CUSTOM172_BUTTON,
+	CUSTOM181_BUTTON,
+	CUSTOM182_BUTTON,
+	CUSTOM191_BUTTON,
+	CUSTOM192_BUTTON,
+
+	CUSTOM201_BUTTON,
+	CUSTOM202_BUTTON,
+	CUSTOM211_BUTTON,
+	CUSTOM212_BUTTON,
+	CUSTOM221_BUTTON,
+	CUSTOM222_BUTTON,
+	CUSTOM231_BUTTON,
+	CUSTOM232_BUTTON,
+	CUSTOM241_BUTTON,
+	CUSTOM242_BUTTON,
+	CUSTOM251_BUTTON,
+	CUSTOM252_BUTTON,
+	CUSTOM261_BUTTON,
+	CUSTOM262_BUTTON,
+	CUSTOM271_BUTTON,
+	CUSTOM272_BUTTON,
+	CUSTOM281_BUTTON,
+	CUSTOM282_BUTTON,
+	CUSTOM291_BUTTON,
+	CUSTOM292_BUTTON,
+
+
+	GET_NV_BUTTON,
+	SET_NV_BUTTON,
+
+
+	IDC_CUSTOMAX_BUTTON = 0x7F
+}CommandButtonEnumType;
+
 /////////////////////////////////////////////////////////////////////////////
 // CProtocolSetDlg dialog
 
@@ -33,15 +107,14 @@ public:
 	CProtocolSetDlg(CWnd* pParent = NULL);	// standard constructor
 	virtual ~CProtocolSetDlg();
 
-	static CString ConvertDataFormat(int data_type, byte* source, int length);
+	static CString ConvertDataFormat2String(int data_type, byte* source, int length);
+	static int ConvertString2DataFormat();
 	static int UpdateSetData(void);
 	void UpdateControlButton(int idc_number);
 	bool bubble_sort_short(unsigned short data[], int n);
 	bool bubble_sort_long(unsigned long data[], int n);
 	void DrawConnectStatus(void);
 	void FlatButtonStyleInit(void);
-
-	byte m_display_data[256];
 
 	int m_nUSBPort_ID;
 	int GetPortID(void);
@@ -53,8 +126,6 @@ public:
 
 	CEdit	m_edit_nv_id;
 	CWinXPButtonST	m_btnConnect;
-	CButton	m_ctrlUSB;
-	CButton	m_ctrlCOM1;
 	//}}AFX_DATA
 
 	// ClassWizard generated virtual function overrides
@@ -104,9 +175,8 @@ public:
 	void UpdateCustomButtonData();
 	static unsigned int OpenFileHander(CString CurPath, unsigned int oflag);
 	static void CloseFileHandle(int fd);
-	static void OnCustomBtnProcess(int btn_id);
+	static void OnCustomBtnProcess(CommandButtonEnumType btn_id);
 	afx_msg void OnBnClickedButtonDumpNv();
-	BOOL NvDumpJobFinished;
 	int NvDumpNvID;
 	CString NvDumpPcPath;
 	CString NvDumpPcFileName;
@@ -115,14 +185,18 @@ public:
 	CArray <nvim_item_info2_type, nvim_item_info2_type&>  nvim_item_info2_table;
 
 
-	void GetAndSortNvDataFromXML();
-	CStatic mStaticEditHexCol;
+	BOOL GetAndSortNvDataFromXML();
 	afx_msg void OnDropdownComboUsbPort();
-	afx_msg void OnBnClickedButton2();
 	afx_msg void OnBnClickedButtonEditCustomMenu();
 	int m_nv_data_length;
 	CString EditToolName;
 	BOOL bCanceledByUser;
+	HWND HndNvDumpPopupDlg;
+
+	afx_msg void OnBnClickedButtonEditNvItem();
+protected:
+	afx_msg LRESULT OnPortWasDetached(WPARAM wParam, LPARAM lParam);
+public:
 };
 
 //{{AFX_INSERT_LOCATION}}

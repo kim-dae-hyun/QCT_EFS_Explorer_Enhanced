@@ -50,6 +50,8 @@ BEGIN_MESSAGE_MAP(CDlgTab3, CDialogEx)
 	ON_BN_CLICKED(IDC_CUSTOM282, &CDlgTab3::OnBnClickedCustom282)
 	ON_BN_CLICKED(IDC_CUSTOM291, &CDlgTab3::OnBnClickedCustom291)
 	ON_BN_CLICKED(IDC_CUSTOM292, &CDlgTab3::OnBnClickedCustom292)
+	ON_BN_CLICKED(IDC_CUSTOM201, &CDlgTab3::OnBnClickedCustom201)
+	ON_BN_CLICKED(IDC_CUSTOM202, &CDlgTab3::OnBnClickedCustom202)
 END_MESSAGE_MAP()
 
 
@@ -57,110 +59,122 @@ END_MESSAGE_MAP()
 
 
 
+void CDlgTab3::OnBnClickedCustom201()
+{
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM201_BUTTON);
+}
+
+
+void CDlgTab3::OnBnClickedCustom202()
+{
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM202_BUTTON);
+}
+
+
 void CDlgTab3::OnBnClickedCustom211()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 0);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM211_BUTTON);
 }
 
 void CDlgTab3::OnBnClickedCustom212()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 1);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM212_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom221()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 2);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM221_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom222()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 3);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM222_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom231()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 4);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM231_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom232()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 5);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM232_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom241()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 6);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM241_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom242()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 7);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM242_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom251()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 8);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM251_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom252()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 9);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM252_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom261()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 10);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM261_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom262()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 11);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM262_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom271()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 12);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM271_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom272()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 13);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM272_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom281()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 14);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM281_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom282()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 15);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM282_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom291()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 16);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM291_BUTTON);
 }
 
 
 void CDlgTab3::OnBnClickedCustom292()
 {
- CProtocolSetDlg::OnCustomBtnProcess(NUM_BUTTON_TAB + 17);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM292_BUTTON);
 }
 
 

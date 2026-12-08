@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Project DefaultTargets="Build" ToolsVersion="14.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
       <Configuration>Debug</Configuration>
@@ -21,7 +21,7 @@
   <PropertyGroup Label="Globals">
     <ProjectGuid>{FEEFD33D-76C8-4A7B-97CE-BB190D392383}</ProjectGuid>
     <RootNamespace>EFSExplorer2</RootNamespace>
-    <WindowsTargetPlatformVersion>8.1</WindowsTargetPlatformVersion>
+    <WindowsTargetPlatformVersion>10.0.17763.0</WindowsTargetPlatformVersion>
     <Keyword>MFCProj</Keyword>
     <ProjectName>EFSExplorer2</ProjectName>
   </PropertyGroup>
@@ -29,14 +29,15 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
-    <PlatformToolset>v140</PlatformToolset>
+    <PlatformToolset>v141</PlatformToolset>
     <CharacterSet>MultiByte</CharacterSet>
     <UseOfMfc>Dynamic</UseOfMfc>
+    <CLRSupport>false</CLRSupport>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v140</PlatformToolset>
+    <PlatformToolset>v141</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>MultiByte</CharacterSet>
     <UseOfMfc>Dynamic</UseOfMfc>
@@ -44,14 +45,14 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
-    <PlatformToolset>v140</PlatformToolset>
-    <CharacterSet>Unicode</CharacterSet>
+    <PlatformToolset>v141</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
     <UseOfMfc>Dynamic</UseOfMfc>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v140</PlatformToolset>
+    <PlatformToolset>v141</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>MultiByte</CharacterSet>
     <UseOfMfc>Dynamic</UseOfMfc>
@@ -76,7 +77,8 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <LinkIncremental>true</LinkIncremental>
-    <IncludePath>C:\Program Files (x86)\Visual Leak Detector\include;$(IncludePath)</IncludePath>
+    <IncludePath>$(IncludePath)</IncludePath>
+    <LibraryPath>$(SolutionDir)Lib;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LinkIncremental>true</LinkIncremental>
@@ -84,6 +86,7 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <LinkIncremental>false</LinkIncremental>
     <IncludePath>C:\Program Files (x86)\Visual Leak Detector\include;$(IncludePath)</IncludePath>
+    <LibraryPath>$(SolutionDir)Lib;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LinkIncremental>false</LinkIncremental>
@@ -99,7 +102,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Setupapi.lib;..\..\..\tinyxml2-master\tinyxml2\bin\tinyxml2\Win32-Debug-Lib\tinyxml2.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>Setupapi.lib;tinyxml2d.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <Midl>
       <MkTypLibCompatible>false</MkTypLibCompatible>
@@ -150,7 +153,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>Setupapi.lib;..\..\..\tinyxml2-master\tinyxml2\bin\tinyxml2\Win32-Release-Lib\tinyxml2.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>Setupapi.lib;tinyxml2.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <Midl>
       <MkTypLibCompatible>false</MkTypLibCompatible>
@@ -178,6 +181,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalDependencies>%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <Midl>
       <MkTypLibCompatible>false</MkTypLibCompatible>
@@ -194,29 +198,21 @@
     <Text Include="ReadMe.txt" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\Communication\2dload.h" />
-    <ClInclude Include="..\Communication\api.h" />
-    <ClInclude Include="..\Communication\Async.h" />
+    <ClInclude Include="..\Communication\CrcLib.h" />
     <ClInclude Include="..\Communication\Comdef.h" />
     <ClInclude Include="..\Communication\Commport.h" />
     <ClInclude Include="..\Communication\Diagcmd.h" />
     <ClInclude Include="..\Communication\Diagpkt.h" />
     <ClInclude Include="..\Communication\EnumSerial.h" />
-    <ClInclude Include="..\Communication\ERROR_DEF.h" />
     <ClInclude Include="..\Communication\fs_diag_i.h" />
     <ClInclude Include="..\Communication\fs_errno.h" />
     <ClInclude Include="..\Communication\Fs_fcntl.h" />
     <ClInclude Include="..\Communication\fs_sys_types.h" />
-    <ClInclude Include="..\Communication\ftm.h" />
-    <ClInclude Include="..\Communication\Hs.h" />
     <ClInclude Include="..\Communication\LGComm.h" />
     <ClInclude Include="..\Communication\lgit_rf_diag.h" />
     <ClInclude Include="..\Communication\nvi_items.h" />
     <ClInclude Include="..\Communication\nv_items.h" />
-    <ClInclude Include="..\Communication\PacketProcess.h" />
     <ClInclude Include="..\Communication\Port.h" />
-    <ClInclude Include="..\Communication\Queue.h" />
-    <ClInclude Include="..\Communication\Rex.h" />
     <ClInclude Include="..\UI\BtnST.h" />
     <ClInclude Include="..\UI\WinXPButtonST.h" />
     <ClInclude Include="ComPortDlg.h" />
@@ -231,6 +227,7 @@
     <ClInclude Include="FileView.h" />
     <ClInclude Include="FindItemDlg.h" />
     <ClInclude Include="FindResultDlg.h" />
+    <ClInclude Include="FolderDlg.h" />
     <ClInclude Include="FsSelectDlg.h" />
     <ClInclude Include="HexEdit.h" />
     <ClInclude Include="MainFrm.h" />
@@ -249,11 +246,10 @@
     <ClInclude Include="ViewTree.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\Communication\Async.cpp" />
+    <ClCompile Include="..\Communication\CrcLib.cpp" />
     <ClCompile Include="..\Communication\Commport.cpp" />
     <ClCompile Include="..\Communication\EnumSerial.cpp" />
     <ClCompile Include="..\Communication\LGComm.cpp" />
-    <ClCompile Include="..\Communication\PacketProcess.cpp" />
     <ClCompile Include="..\Communication\Port.cpp" />
     <ClCompile Include="..\UI\BtnST.cpp" />
     <ClCompile Include="..\UI\WinXPButtonST.cpp" />
@@ -269,6 +265,7 @@
     <ClCompile Include="FileView.cpp" />
     <ClCompile Include="FindItemDlg.cpp" />
     <ClCompile Include="FindResultDlg.cpp" />
+    <ClCompile Include="FolderDlg.cpp" />
     <ClCompile Include="FsSelectDlg.cpp" />
     <ClCompile Include="HexEdit.cpp" />
     <ClCompile Include="MainFrm.cpp" />
@@ -288,6 +285,7 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="SysUtil.cpp" />
+    <ClCompile Include="tinyxml2.cpp" />
     <ClCompile Include="ViewTree.cpp" />
   </ItemGroup>
   <ItemGroup>

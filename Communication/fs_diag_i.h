@@ -75,7 +75,7 @@ when       who     what, where, why
 ===========================================================================*/
 
 #include "comdef.h"
-#include "diagcmd.h"
+#include "Diagcmd.h"
 
 #include "fs_sys_types.h"
 #include "fs_errno.h"
@@ -245,6 +245,15 @@ void * fs_diag_efs2_error_rsp (int32, void * , uint16);
  * NOTE: When the tool sends this packet, all open files and directories
  * are closed.
  */
+#pragma pack(1)
+typedef struct
+{
+	uint8 command_code;
+	uint8 subsys_id;
+	uint16 subsys_cmd_code;
+}diagpkt_subsys_header_type;
+
+
 typedef struct  {
   diagpkt_subsys_header_type hdr;
   uint32 targ_pkt_window;  /* Window size in packets for sends from phone  */
@@ -2125,6 +2134,8 @@ typedef union
 
 
 #endif /* FEATURE_EFS2 */
+
+#pragma pack()
 
 #endif /* __EFS2_DIAG_I_H */
 

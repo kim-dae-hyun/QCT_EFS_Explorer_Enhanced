@@ -9,7 +9,7 @@
 
 #include "..\Communication\EnumSerial.h"
 #include "..\Communication\Port.h"
-#include "..\Communication\PacketProcess.h"
+#include "..\Communication\Diagpkt.h"
 #include "..\Communication\Fs_fcntl.h"
 
 #include "MainFrm.h"
@@ -17,6 +17,7 @@
 extern CPort	m_Port;
 extern diag_req_type	Request;
 extern diag_rsp_type	Response;
+
 
 extern CEvent g_event_port;
 
@@ -43,17 +44,14 @@ void CComPortDlg::DoDataExchange(CDataExchange* pDX)
 {
 	CDialogEx::DoDataExchange(pDX);
 	DDX_Control(pDX, IDC_COMBO_COMPORT, m_combo_usb_port);
-	DDX_Control(pDX, IDC_CONNECT2, m_bnt_connect);
+	DDX_Control(pDX, IDC_COM_PORT_CONNECT, m_bnt_connect);
 }
 
 
 BEGIN_MESSAGE_MAP(CComPortDlg, CDialogEx)
 //	ON_WM_CREATE()
 ON_WM_PAINT()
-ON_BN_CLICKED(IDC_PORT_OPEN, &CComPortDlg::OnBnClickedPortOpen)
-ON_BN_CLICKED(IDC_PORT_CLOSE, &CComPortDlg::OnBnClickedPortClose)
-ON_BN_CLICKED(IDC_SCAN_BTN, &CComPortDlg::OnBnClickedScan)
-ON_BN_CLICKED(IDC_CONNECT2, &CComPortDlg::OnBnClickedConnect2)
+ON_BN_CLICKED(IDC_COM_PORT_CONNECT, &CComPortDlg::OnBnClickedConnect)
 ON_CBN_DROPDOWN(IDC_COMBO_COMPORT, &CComPortDlg::OnDropdownComboComport)
 ON_BN_CLICKED(IDC_SCAN_BTN_MODEM, &CComPortDlg::OnBnClickedScanBtnModem)
 ON_BN_CLICKED(IDC_SCAN_BTN_APP, &CComPortDlg::OnBnClickedScanBtnApp)
@@ -104,23 +102,6 @@ int CComPortDlg::GetPortID()
 			int nDigitPos = asi[j].strFriendlyName.Find(_T("COM")) + 3;
 			comport_id = _ttoi(asi[j].strFriendlyName.Mid(nDigitPos)) - 1;
 		}
-		/*
-		else if((asi[j].strFriendlyName.Find(_T("LGE CDMA") != -1)||(asi[j].strFriendlyName.Find(_T("LG CDMA USB Modem") != -1))	//COM Port 이름이 "LG CDMA...(COMx)" 이런것은 USB
-		{
-		int nDigitPos = asi[j].strFriendlyName.Find(_T("COM") + 3;
-		comport_id = _ttoi(asi[j].strFriendlyName.Mid(nDigitPos)) - 1;
-		}
-		else if((asi[j].strFriendlyName.Find(_T("LGE Android Platform USB Serial") != -1))	//COM Port 이름이 "LG CDMA...(COMx)" 이런것은 USB
-		{
-		int nDigitPos = asi[j].strFriendlyName.Find(_T("COM") + 3;
-		comport_id = _ttoi(asi[j].strFriendlyName.Mid(nDigitPos)) - 1;
-		}
-		else if((asi[j].strFriendlyName.Find(_T("Qualcomm") != -1)||(asi[j].strFriendlyName.Find(_T("QCT") != -1))
-		{
-		int nDigitPos = asi[j].strFriendlyName.Find(_T("COM") + 3;
-		qct_comport_id = _ttoi(asi[j].strFriendlyName.Mid(nDigitPos)) - 1;
-		}
-		*/
 		if (asi[j].strFriendlyName.Find(_T("COM")) != -1)
 		{
 			int nDigitPos = asi[j].strFriendlyName.Find(_T("COM")) + 3;
@@ -268,48 +249,12 @@ void CComPortDlg::OnPaint()
 					   // TODO: 여기에 메시지 처리기 코드를 추가합니다.
 					   // 그리기 메시지에 대해서는 CDialogEx::OnPaint()을(를) 호출하지 마십시오.
 	DrawConnectStatus();
-}
-
-
-void CComPortDlg::OnBnClickedPortOpen()
-{
-	CString CStrPort;
-	int CurSelId;
-
-	CurSelId = m_combo_usb_port.GetCurSel();
-
-	m_combo_usb_port.GetLBText(CurSelId, CStrPort);
-	m_nUSBPort_ID = atoi(CStrPort.Mid(3)) - 1;
-
-	if (m_nUSBPort_ID >= 0xFFFF || m_nUSBPort_ID < 0)
-	{
-		AfxMessageBox("Comport Not Selected!!");
-		return;
-	}
-
-
-	if (m_Port.m_SerialComm.GetOpenFlag())
-	{
-		return;
-	}
-
-
-	m_Port.m_SerialComm.SetPort((COMM_PORT)m_nUSBPort_ID);
-	m_Port.m_SerialComm.SetBaudRate(38400);
-	if (!m_Port.m_SerialComm.Open())
-	{
-		AfxMessageBox("Comport Open failed. First Close Comport!!");
-		return;
-	}
-	DrawConnectStatus();
-	g_event_port.SetEvent();
-	CloseDirHandle();
+	FlatButtonStyleInit();
 }
 
 
 void CComPortDlg::OnBnClickedPortClose()
 {
-	int i, j;
 	m_Port.m_SerialComm.Close();
 	g_event_port.ResetEvent();
 	DrawConnectStatus();
@@ -337,7 +282,7 @@ void CComPortDlg::CloseDirHandle()
 		Request.efs2_req.hdr.subsys_cmd_code = EFS2_DIAG_CLOSEDIR;
 		Request.efs2_req.closedir.dirp = i;
 		int pkt_len = sizeof(efs2_diag_closedir_req_type);
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 100, FALSE);
 	};
 
 	for ( i = 0; i < FS_DIAG_MAX_FDS; i++)
@@ -347,48 +292,54 @@ void CComPortDlg::CloseDirHandle()
 		Request.efs2_req.hdr.subsys_cmd_code = EFS2_DIAG_CLOSE;
 		Request.efs2_req.close.fd = i;
 		int pkt_len = sizeof(efs2_diag_close_req_type);
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 100, FALSE);
 	};
 
 }
 
 
-void CComPortDlg::OnBnClickedConnect2()
+void CComPortDlg::OnBnClickedConnect()
 {
-	// TODO: 여기에 컨트롤 알림 처리기 코드를 추가합니다.
+	// TODO: Add your control notification handler code here
 	CString CStrPort;
 	int CurSelId;
 
 	CurSelId = m_combo_usb_port.GetCurSel();
-
-	m_combo_usb_port.GetLBText(CurSelId, CStrPort);
-	m_nUSBPort_ID = atoi(CStrPort.Mid(3)) - 1;
-
-	if (m_nUSBPort_ID >= 0xFFFF || m_nUSBPort_ID < 0)
+	if (CurSelId < 0)
 	{
-		AfxMessageBox("Comport Not Selected!!");
+		AfxMessageBox(_T("No Available Port!"));
 		return;
 	}
+
+	m_combo_usb_port.GetLBText(CurSelId, CStrPort);
+
+	m_nUSBPort_ID = _ttoi(CStrPort.Mid(3)) - 1;
 
 	if (m_Port.m_SerialComm.GetOpenFlag())
 	{
 		m_Port.m_SerialComm.Close();
-		DrawConnectStatus();
-		return;
+		//AfxMessageBox(_T("COM 포트닫힘"));
+		m_bnt_connect.SetIcon(m_hIconDisconnect);
 	}
-
-	m_Port.m_SerialComm.SetPort((COMM_PORT)m_nUSBPort_ID);
-	m_Port.m_SerialComm.SetBaudRate(38400);
-	if (!m_Port.m_SerialComm.Open())
+	else
 	{
-		AfxMessageBox("Comport Open failed. First Close Comport!!");
-		return;
+		m_Port.m_SerialComm.SetPort((COMM_PORT)m_nUSBPort_ID);
+		if (m_Port.m_SerialComm.Open())
+		{
+			//AfxMessageBox(_T("COM 포트열림"));
+			CloseDirHandle();
+		}
+		else
+		{
+			m_Port.m_SerialComm.Close();
+			//AfxMessageBox(_T("COM 포트닫힘"));
+			m_bnt_connect.SetIcon(m_hIconDisconnect);
+			AfxMessageBox(_T("ERROR!"));
+		}
+
 	}
 	DrawConnectStatus();
-
-	CloseDirHandle();
 }
-
 
 
 void CComPortDlg::FlatButtonStyleInit()
@@ -407,7 +358,6 @@ void CComPortDlg::DrawConnectStatus()
 		m_bnt_connect.SetIcon(m_hIconDisconnect);
 }
 
-
 void CComPortDlg::OnDropdownComboComport()
 {
 	// TODO: 여기에 컨트롤 알림 처리기 코드를 추가합니다.
@@ -422,6 +372,13 @@ void CComPortDlg::OnDropdownComboComport()
 void CComPortDlg::OnBnClickedScanBtnModem()
 {
 	// TODO: 여기에 컨트롤 알림 처리기 코드를 추가합니다.
+	if (!m_Port.m_SerialComm.GetOpenFlag())
+	{
+		m_Port.m_SerialComm.DispError();
+		return;
+	}
+
+
 	g_event_port.SetEvent();
 	((CMainFrame*)AfxGetMainWnd())->bFS_efs_modem = TRUE;
 	OnOK();
@@ -431,6 +388,12 @@ void CComPortDlg::OnBnClickedScanBtnModem()
 void CComPortDlg::OnBnClickedScanBtnApp()
 {
 	// TODO: 여기에 컨트롤 알림 처리기 코드를 추가합니다.
+	if (!m_Port.m_SerialComm.GetOpenFlag())
+	{
+		m_Port.m_SerialComm.DispError();
+		return;
+	}
+
 	g_event_port.SetEvent();
 	((CMainFrame*)AfxGetMainWnd())->bFS_efs_modem = FALSE;
 	OnOK();

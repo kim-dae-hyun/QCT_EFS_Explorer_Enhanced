@@ -1,15 +1,20 @@
-// Async.cpp : implementation file
-//
-
 #include "stdafx.h"
-#include "Async.h"
+#include "CrcLib.h"
 
-char* debugptr = 0x00;
+
 #ifdef _DEBUG
 #define new DEBUG_NEW
 #undef THIS_FILE
 static char THIS_FILE[] = __FILE__;
 #endif
+
+
+#define CRC_SEED           0xFFFF
+#define CRC_END            0xF0B8
+
+#define	ESC_ASYNC			0x7D	/* Escapes special chars (0x7D, 0x7E) */
+#define	FLAG_ASYNC			0x7E	/* Ends each frame */
+#define	ESC_COMPL			0x20	/* XORed with special chars in data */
 
 /* CRC table for 16 bit CRC, with generator polynomial 0x8408,
 ** calculated 8 bits at a time, LSB first.
@@ -50,56 +55,34 @@ WORD crc_table[256] = {
 };
 
 /////////////////////////////////////////////////////////////////////////////
-// CAsync
+// CCRCLIB
 
-IMPLEMENT_DYNCREATE(CAsync, CCmdTarget)
-
-CAsync::CAsync()
+CCRCLIB::CCRCLIB()
 {
 	m_nTxLen=0;
 	m_nRxLen=0;
 }
 
-CAsync::~CAsync()
+CCRCLIB::~CCRCLIB()
 {
 }
 
 
-BEGIN_MESSAGE_MAP(CAsync, CCmdTarget)
-	//{{AFX_MSG_MAP(CAsync)
-		// NOTE - the ClassWizard will add and remove mapping macros here.
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
-
-/////////////////////////////////////////////////////////////////////////////
-// CAsync message handlers
-
-void CAsync::ComputeTxCRC(BYTE *tx_byte, int tx_len)
+void CCRCLIB::ComputeTxCRC(BYTE *tx_byte, int tx_len)
 {
   WORD crc;                  /* The crc value */
   BYTE *tx_buffer;           /* The transmit buffer pointer */
-  BYTE crc_l,debugbuf[10] , crc_h;         /* The crc bytes */
+  BYTE crc_l, crc_h;         /* The crc bytes */
   int i;
   BYTE result;               /* The send byte */
-
-  debugptr = (char*)(&crc_l + 5);
   m_nTxLen = 0;
-  
-  for (i = 0; i < 10; i++)
-	  debugbuf[i] = 0xFF;
-
-  TRACE1("ComputeTxCRC crc address = 0x%X", &crc);
-//  TRACE1("ComputeTxCRC *tx_buffer address = 0x%X", tx_buffer);
-  TRACE1("ComputeTxCRC crc_l address = 0x%X", &crc_l);
-  TRACE1("ComputeTxCRC i address = 0x%X", &i);
 
   /**********************************************************************
    Send the tx buffer out....up, , up , , away......
    **********************************************************************/
 
   tx_buffer = tx_byte;
-  if (*debugptr == 0x0f)
-	  return;
+
    //******* Send the buffer out ********
    for( i=0;i<tx_len;i++ ){
 
@@ -122,8 +105,7 @@ void CAsync::ComputeTxCRC(BYTE *tx_byte, int tx_len)
    Calculate the tx crc.
    ***********************************************************************/
    tx_buffer = tx_byte;
-   if (*debugptr == 0x0f)
-	   return;
+
    for( i=0;i< tx_len; i++ ){
      crc = ComputeCRC( crc, *tx_buffer++);
    }/* for */
@@ -131,10 +113,6 @@ void CAsync::ComputeTxCRC(BYTE *tx_byte, int tx_len)
    //**********************************************************************
    //Split the crc value into two bytes ...
    //**********************************************************************
-   if (*debugptr == 0x0f)
-	   return;
-
-
    crc  ^= 0xffff;
    crc_l =  ( BYTE )crc;
    crc_h =  ( BYTE )( crc >> 8 );
@@ -143,23 +121,19 @@ void CAsync::ComputeTxCRC(BYTE *tx_byte, int tx_len)
 	//  m_pTxBuf[m_nTxLen++]=crc_h;
 	// windsor 
 	//----------------------------------------
-   if (*debugptr == 0x0f)
-	   return;
+
   //******* Send the crc out **********
   if( CheckByte( &result, crc_l)){
     // Send the flag byte out 
 	m_pTxBuf[m_nTxLen++] = (BYTE)ESC_ASYNC;
 
-	if (*debugptr == 0x0f)
-		return;
     // Send the actual byte xor with 0x20 
 	m_pTxBuf[m_nTxLen++] = result;
   }else{
     // Send the actual byte 
 	m_pTxBuf[m_nTxLen++] = result;
   }
-  if (*debugptr == 0x0f)
-	  return;
+
     if( CheckByte( &result, crc_h)){
       // Send the flag byte out 
 	  m_pTxBuf[m_nTxLen++] = (BYTE)ESC_ASYNC;
@@ -170,25 +144,17 @@ void CAsync::ComputeTxCRC(BYTE *tx_byte, int tx_len)
       // Send the actual byte 
 	  m_pTxBuf[m_nTxLen++] = result;
     }
-	if (*debugptr == 0x0f)
-		return;
+
 	m_pTxBuf[m_nTxLen++] = (BYTE)FLAG_ASYNC;
-
-	for (i = 0; i < 10; i++)
-		TRACE1("debugbuf = 0x%X", debugbuf[i]);
-	if (*debugptr == 0x0f)
-		TRACE("debugptr is 0x15");
-
 }
 
-BOOL CAsync::ComputeRxCRC(BYTE *buf, int len)
+BOOL CCRCLIB::ComputeRxCRC(BYTE *buf, int len)
 {
    WORD crc;             /* The crc values .              */
    int j=0, k;           /* The loop count                */
    BYTE *rx_buff_ptr;    /* The receive buffer pointer    */
    
-   TRACE1("ComputeTxCRC crc address = 0x%X", &crc);
-//   TRACE1("ComputeTxCRC rx_buff_ptr address = 0x%X", rx_buff_ptr);
+
   /*----------------------------------------------------------------------*/
 
   /* Get the rx buffer in */
@@ -229,11 +195,7 @@ BOOL CAsync::ComputeRxCRC(BYTE *buf, int len)
 }
 
 
-
-
-
-
-BOOL CAsync::CheckByte(BYTE *result, BYTE chk_byte)
+BOOL CCRCLIB::CheckByte(BYTE *result, BYTE chk_byte)
 {
   BOOL flag_status;
 

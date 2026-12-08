@@ -6,6 +6,7 @@
 #include "NVDumpDlg.h"
 #include "afxdialogex.h"
 
+#include "FolderDlg.h"
 
 // CNVDumpDlg 대화 상자입니다.
 
@@ -61,11 +62,14 @@ BOOL CNVDumpDlg::OnInitDialog()
 void CNVDumpDlg::OnBnClickedButtonOpenNvDumpPath()
 {
 	// TODO: 여기에 컨트롤 알림 처리기 코드를 추가합니다.
-	CFolderPickerDialog dlg(NULL, OFN_EXPLORER| OFN_CREATEPROMPT| OFN_LONGNAMES| OFN_OVERWRITEPROMPT);
+	LPCTSTR lpszTitle = _T("Select folder for saving EFS items");
+	UINT	uFlags = BIF_RETURNONLYFSDIRS | BIF_USENEWUI;
+	CFolderDialog dlg(lpszTitle, pMyProtocolsetDlg->NvDumpPcPath, this, uFlags);
+
 	if (IDOK != dlg.DoModal())
 		return;
 
-	selPcPath = dlg.GetPathName();
+	selPcPath = dlg.GetFolderPath();
 	mEditCtrlPath.SetWindowTextA(selPcPath);
 }
 
@@ -81,7 +85,6 @@ void CNVDumpDlg::OnBnClickedButtonDump()
 	pMyProtocolsetDlg->NvDumpPcPath = selPcPath;
 	pMyProtocolsetDlg->bIncludeArrayItem = mArrayItem.GetCheck();
 	pMyProtocolsetDlg->bOpenDumpFolder = mOpenDumpFolder.GetCheck();
-	
 	OnOK();
 
 }

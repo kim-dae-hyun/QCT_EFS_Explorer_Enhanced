@@ -23,8 +23,6 @@ protected:
 public:
 	afx_msg void OnBnClickedGetModePref();
 	afx_msg void OnBnClickedSetModePref();
-	afx_msg void OnBnClickedGetAcqOrderPref();
-	afx_msg void OnBnClickedSetAcqOrderPref();
 	afx_msg void OnBnClickedGetNetSelModePref();
 	afx_msg void OnBnClickedSetNetSelModePref();
 	afx_msg void OnBnClickedGetSvcDomainPref();
@@ -41,4 +39,28 @@ public:
 	afx_msg void OnBnClickedSetLTEBandPref();
 	virtual BOOL PreTranslateMessage(MSG* pMsg);
 	CString GetHelpStringFromXml(CString strElement);
+	afx_msg void OnBnClickedGetLteCategory();
+	afx_msg void OnBnClickedGetAcqOrderPref();
+	afx_msg void OnBnClickedSetAcqOrderPref();
+	afx_msg void OnBnClickedSetLteCategory();
+//	afx_msg void OnBnClickedCustom001();
+//	afx_msg void OnBnClickedCustom002();
+//	afx_msg void OnBnClickedCustom011();
+//	afx_msg void OnBnClickedCustom012();
+//	afx_msg void OnBnClickedCustom021();
+//	afx_msg void OnBnClickedCustom022();
+//	afx_msg void OnBnClickedCustom031();
+//	afx_msg void OnBnClickedCustom032();
+//	afx_msg void OnBnClickedCustom041();
+//	afx_msg void OnBnClickedCustom042();
+//	afx_msg void OnBnClickedCustom051();
+//	afx_msg void OnBnClickedCustom052();
+//	afx_msg void OnBnClickedCustom061();
+//	afx_msg void OnBnClickedCustom062();
+//	afx_msg void OnBnClickedCustom071();
+//	afx_msg void OnBnClickedCustom072();
+//	afx_msg void OnBnClickedCustom081();
+//	afx_msg void OnBnClickedCustom082();
+//	afx_msg void OnBnClickedCustom091();
+//	afx_msg void OnBnClickedCustom092();
 };

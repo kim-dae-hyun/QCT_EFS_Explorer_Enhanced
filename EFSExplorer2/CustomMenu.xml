@@ -20,8 +20,11 @@
       innobase	2016.12.23	create
   -->	
 	<EDIT_TOOL tool="C:\Program Files (x86)\UltraEdit\UEDIT32.EXE" />	
+		
 
 <!-- Just modify below menu for your convinence -->	    
+	<IDC_CUSTOM101 Desc="Get HSDPA Cat" Oprt="get" Item_Type="NV" Item_ID="4118" Length="1" Format="UINT8"/>
+	<IDC_CUSTOM102 Desc="Set HSDPA Cat" Oprt="set" Item_Type="NV" Item_ID="4118" Length="1" Format="UINT8"/>
 	<IDC_CUSTOM111 Desc="Get IMEI" Oprt="get" Item_Type="NV" Item_ID="550" Length="10" Format="BYTE_HEX"/>
 	<IDC_CUSTOM112 Desc="Set IMEI" Oprt="set" Item_Type="NV" Item_ID="550" Length="10" Format="BYTE_HEX"/>
 	<IDC_CUSTOM121 Desc="Get LTE Cat." Oprt="get" Item_Type="EFS" Item_ID="/nv/item_files/modem/lte/common/lte_category" Format="INT8"/>
@@ -30,7 +33,7 @@
 	<IDC_CUSTOM132 Desc="Set Prefmode" Oprt="set" Item_Type="NV" Item_ID="10" Length="2" Format="UINT8"/>
 	<IDC_CUSTOM141 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
 	<IDC_CUSTOM142 Desc="Set B" Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM151 Desc="Get " Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM151 Desc="Get C" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
 	<IDC_CUSTOM152 Desc="Set C" Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
 	<IDC_CUSTOM161 Desc="Get D" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
 	<IDC_CUSTOM162 Desc="Set D" Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
@@ -42,24 +45,26 @@
 	<IDC_CUSTOM192 Desc="Set G" Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
 	
 	
-	<IDC_CUSTOM211 Desc="Get IMEI" Oprt="get" Item_Type="NV" Item_ID="550" Format="BYTE_HEX"/>
-	<IDC_CUSTOM212 Desc="Set IMEI" Oprt="set" Item_Type="NV" Item_ID="550" Format="BYTE_HEX"/>
-	<IDC_CUSTOM221 Desc="Get A" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM222 Desc="Set A" Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM231 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM232 Desc="Set B" Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM241 Desc="Get C" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM242 Desc="Set C" Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM251 Desc="Get D" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM252 Desc="Set D" Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM261 Desc="Get E" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM262 Desc="Set E" Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM271 Desc="Get F" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM272 Desc="Set F" Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM281 Desc="Get G" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM282 Desc="Set G" Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM291 Desc="Get H" Oprt="get" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
-	<IDC_CUSTOM292 Desc="Set H" Oprt="set" Item_Type="NV" Item_ID="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM201 Desc="Get IMEI" Oprt="get" Item_Type="NV" Item_ID="550" Length="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM202 Desc="Set IMEI" Oprt="set" Item_Type="NV" Item_ID="550" Length="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM211 Desc="Get IMEI" Oprt="get" Item_Type="NV" Item_ID="550" Length="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM212 Desc="Set IMEI" Oprt="set" Item_Type="NV" Item_ID="550" Length="10" Format="BYTE_HEX"/>
+	<IDC_CUSTOM221 Desc="Get A" Oprt="get" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
+	<IDC_CUSTOM222 Desc="Set A" Oprt="set" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
+	<IDC_CUSTOM231 Desc="Get B" Oprt="get" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
+	<IDC_CUSTOM232 Desc="Set B" Oprt="set" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
+	<IDC_CUSTOM241 Desc="Get C" Oprt="get" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
+	<IDC_CUSTOM242 Desc="Set C" Oprt="set" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
+	<IDC_CUSTOM251 Desc="Get D" Oprt="get" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
+	<IDC_CUSTOM252 Desc="Set D" Oprt="set" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
+	<IDC_CUSTOM261 Desc="Get E" Oprt="get" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
+	<IDC_CUSTOM262 Desc="Set E" Oprt="set" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
+	<IDC_CUSTOM271 Desc="Get F" Oprt="get" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
+	<IDC_CUSTOM272 Desc="Set F" Oprt="set" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
+	<IDC_CUSTOM281 Desc="Get G" Oprt="get" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
+	<IDC_CUSTOM282 Desc="Set G" Oprt="set" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
+	<IDC_CUSTOM291 Desc="Get H" Oprt="get" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
+	<IDC_CUSTOM292 Desc="Set H" Oprt="set" Item_Type="NV" Item_ID="10" Length="2" Format="BYTE_HEX"/>
 	
 	
 <!-- Data Format Type

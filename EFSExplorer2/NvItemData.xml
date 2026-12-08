@@ -7231,6 +7231,9 @@
 	<NvItem id="7229" ItemType="nvi_uint16_type" ItemSize="2" array_size="0" is_present="1" name="NV_LTE_B1_HDET_HPM_LPM_SWITCH_POINT_I"></NvItem>
 	<NvItem id="7230" ItemType="nvi_lte_b1_exp_lpm_hdet_vs_agc_type" ItemSize="32" array_size="0" is_present="1" name="NV_LTE_B1_EXP_LPM_HDET_VS_AGC_I"></NvItem>
 	<NvItem id="7231" ItemType="nvi_lte_b1_tx_limit_vs_freq_lpm_type" ItemSize="16" array_size="0" is_present="1" name="NV_LTE_B1_TX_LIMIT_VS_FREQ_LPM_I"></NvItem>
-	<NvItem id="7232" ItemType="nvi_therm_bins_2_type" ItemSize="16" array_size="0" is_present="1" name="NV_THERM_BINS_2_I"></NvItem>	
+	<NvItem id="7232" ItemType="nvi_therm_bins_2_type" ItemSize="16" array_size="0" is_present="1" name="NV_THERM_BINS_2_I"></NvItem>
+
+	<!-- if you want to add NV itmes to dump, please insert NV itmer here!! -->
+
 	
 </Root>

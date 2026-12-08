@@ -10,22 +10,19 @@
 
 #include "..\Communication\EnumSerial.h"
 #include "..\Communication\Port.h"
-#include "..\Communication\PacketProcess.h"
+#include "..\Communication\Diagpkt.h"
 #include "..\Communication\Fs_fcntl.h"
-
 #include "ProtocolSetDlg.h"
 
 #define  DINAMIC_SELECT_FS ((CMainFrame*)AfxGetMainWnd())->bFS_efs_modem ? DIAG_SUBSYS_FS_MODEM : DIAG_SUBSYS_FS_ALTERNATE
 
 extern CPort	m_Port;
-extern CPacketProcess	m_Packet;
-
 extern diag_req_type	Request;
 extern diag_rsp_type	Response;
 
 extern CEdit	m_editDisplay;
 extern CEdit	m_editStatus;
-extern int PreActiveGetControlButton;
+extern CommandButtonEnumType PreActiveGetControlButton;
 extern CComboBox mMultiSim;
 // CDlgTab2 대화 상자입니다.
 extern CProtocolSetDlg* pProtocolSetDlg;
@@ -35,7 +32,7 @@ IMPLEMENT_DYNAMIC(CDlgTab2, CDialogEx)
 CDlgTab2::CDlgTab2(CWnd* pParent /*=NULL*/)
 	: CDialogEx(IDD_DIALOG_TAB2, pParent)
 {
-
+	memset(&Request, 0x00, sizeof(diag_req_type));
 }
 
 CDlgTab2::~CDlgTab2()
@@ -67,6 +64,8 @@ BEGIN_MESSAGE_MAP(CDlgTab2, CDialogEx)
 	ON_BN_CLICKED(IDC_CUSTOM182, &CDlgTab2::OnBnClickedCustom182)
 	ON_BN_CLICKED(IDC_CUSTOM191, &CDlgTab2::OnBnClickedCustom191)
 	ON_BN_CLICKED(IDC_CUSTOM192, &CDlgTab2::OnBnClickedCustom192)
+	ON_BN_CLICKED(IDC_CUSTOM101, &CDlgTab2::OnBnClickedCustom101)
+	ON_BN_CLICKED(IDC_CUSTOM102, &CDlgTab2::OnBnClickedCustom102)
 END_MESSAGE_MAP()
 
 
@@ -94,10 +93,9 @@ void CDlgTab2::OnBnClickedGetLteCategory()
 	int fd;
 	int offset;
 	CString CurPath;
-
 	if (!m_Port.m_SerialComm.GetOpenFlag())
 	{
-		AfxMessageBox(_T("Comport Not Yet Opened. First Connect Comport!"));
+		m_Port.m_SerialComm.DispError();
 		return;
 	}
 	CurPath.SetString("/nv/item_files/modem/lte/common/lte_category");
@@ -122,7 +120,7 @@ void CDlgTab2::OnBnClickedGetLteCategory()
 		int pkt_len = sizeof(efs2_diag_read_req_type);
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 		{
@@ -155,7 +153,7 @@ void CDlgTab2::OnBnClickedGetLteCategory()
 	pkt_len = Request.fs_op.read.filename.len + sizeof(fs_diag_read_req_type) - sizeof(Request.fs_op.read.filename.file);
 	memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 	
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F)
 	{
@@ -196,10 +194,9 @@ void CDlgTab2::OnBnClickedSetLteCategory()
 	int32 req_write_len;
 	unsigned char buffer[1];
 	int buf_len;
-
 	if (!m_Port.m_SerialComm.GetOpenFlag())
 	{
-		AfxMessageBox(_T("Comport Not Yet Opened. First Connect Comport!"));
+		m_Port.m_SerialComm.DispError();
 		return;
 	}
 
@@ -254,7 +251,7 @@ void CDlgTab2::OnBnClickedSetLteCategory()
 		memcpy(Request.efs2_req.write.data, buffer + offset, req_write_len);
 		pkt_len = req_write_len + FPOS(efs2_diag_write_req_type, data);
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 		{
@@ -290,7 +287,7 @@ void CDlgTab2::OnBnClickedSetLteCategory()
 	pkt_len = sizeof(fs_diag_write_first_req_type) + Request.fs_op.fwrite.filename.len - sizeof(Request.fs_op.fwrite.filename.file) + pDataBlock->len + sizeof(pDataBlock->len);
 
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F || Response.fs_op.write.header.status != EFS1_OKAY_S)
 	{
@@ -306,110 +303,122 @@ void CDlgTab2::OnBnClickedSetLteCategory()
 
 #endif
 
+void CDlgTab2::OnBnClickedCustom101()
+{
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM101_BUTTON);
+}
+
+
+void CDlgTab2::OnBnClickedCustom102()
+{
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM102_BUTTON);
+}
+
 
 void CDlgTab2::OnBnClickedCustom111()
 {
-	CProtocolSetDlg::OnCustomBtnProcess(0);
+	CProtocolSetDlg::OnCustomBtnProcess(CUSTOM111_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom112()
 {
- CProtocolSetDlg::OnCustomBtnProcess(1);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM112_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom121()
 {
- CProtocolSetDlg::OnCustomBtnProcess(2);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM121_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom122()
 {
- CProtocolSetDlg::OnCustomBtnProcess(3);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM122_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom131()
 {
- CProtocolSetDlg::OnCustomBtnProcess(4);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM131_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom132()
 {
- CProtocolSetDlg::OnCustomBtnProcess(5);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM132_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom141()
 {
- CProtocolSetDlg::OnCustomBtnProcess(6);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM141_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom142()
 {
-	//CProtocolSetDlg::OnCustomBtnProcess(7);
+	//CProtocolSetDlg::OnCustomBtnProcess(CUSTOM142_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom151()
 {
- CProtocolSetDlg::OnCustomBtnProcess(8);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM151_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom152()
 {
- CProtocolSetDlg::OnCustomBtnProcess(9);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM152_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom161()
 {
- CProtocolSetDlg::OnCustomBtnProcess(10);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM161_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom162()
 {
- CProtocolSetDlg::OnCustomBtnProcess(11);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM162_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom171()
 {
- CProtocolSetDlg::OnCustomBtnProcess(12);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM171_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom172()
 {
- CProtocolSetDlg::OnCustomBtnProcess(13);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM172_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom181()
 {
- CProtocolSetDlg::OnCustomBtnProcess(14);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM181_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom182()
 {
- CProtocolSetDlg::OnCustomBtnProcess(15);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM182_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom191()
 {
- CProtocolSetDlg::OnCustomBtnProcess(16);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM191_BUTTON);
 }
 
 
 void CDlgTab2::OnBnClickedCustom192()
 {
- CProtocolSetDlg::OnCustomBtnProcess(17);
+ CProtocolSetDlg::OnCustomBtnProcess(CUSTOM192_BUTTON);
 }
+

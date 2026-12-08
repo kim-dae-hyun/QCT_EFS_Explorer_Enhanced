@@ -2,6 +2,7 @@
 #include "afxwin.h"
 
 #include "ProtocolSetDlg.h"
+#include "afxcmn.h"
 // NvDumppingPopup 대화 상자입니다.
 
 class NvDumppingPopup : public CDialogEx
@@ -24,7 +25,10 @@ protected:
 public:
 	CEdit mEditDisplay;
 	virtual BOOL OnInitDialog();
-	afx_msg void OnTimer(UINT_PTR nIDEvent);
 	CProtocolSetDlg* pProtocolSetDlg;
 	afx_msg void OnClose();
+	CProgressCtrl mProgressNvDump;
+protected:
+	afx_msg LRESULT OnProgressUpdate(WPARAM wParam, LPARAM lParam);
+	afx_msg LRESULT OnProgressClose(WPARAM wParam, LPARAM lParam);
 };

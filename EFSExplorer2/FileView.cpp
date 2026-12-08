@@ -14,9 +14,10 @@
 
 #include "..\Communication\EnumSerial.h"
 #include "..\Communication\Port.h"
-#include "..\Communication\PacketProcess.h"
+#include "..\Communication\Diagpkt.h"
 #include "..\Communication\Fs_fcntl.h"
 #include "ComPortDlg.h"
+#include "FolderDlg.h"
 
 #include "FsSelectDlg.h"
 
@@ -41,6 +42,9 @@ extern CCriticalSection g_usercancel_cs;
 CMutex gscan_mutex(TRUE, "__device_scan");
 CEvent gscan_event(TRUE, FALSE); //inital: TRUE,,, manualreset: FALSE
 bool g_scanning = FALSE;
+
+CEvent g_PopUpDlgEvent(FALSE, TRUE);
+
 
 /////////////////////////////////////////////////////////////////////////////
 // CFileView
@@ -130,8 +134,7 @@ int CFileView::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	// 정적 트리 뷰 데이터를 더미 코드로 채웁니다.
 	FillFileView();
 	AdjustLayout();
-
-
+	pThreadScanningingPopup = NULL;
 	return 0;
 }
 
@@ -230,7 +233,7 @@ void CFileView::OnCollapseAll()
 		while (hSub)
 		{
 			m_wndFileView.GetItemImage(hSub, nImage, nSelectedImage);
-			if (nImage == 0) //Folder 인 경우..
+			if (nImage == IMAGE_ICON_FOLDER) //Folder 인 경우..
 			{
 				m_wndFileView.m_Hitem_FindedFolderList.Add(hSub); //ProhibitFolder and Bland Folder should be skipped...
 			}
@@ -321,11 +324,9 @@ void  CFileView::DumpAllItem()
 	CString StrTemp;
 	CString selPcPath;
 	bool bMatched = FALSE;
-	efs2_diag_readdir_rsp_type* pData;
-
 	if (!m_Port.m_SerialComm.GetOpenFlag())
 	{
-		AfxMessageBox("Comport is not ppened yet. First Connect Comport!", MB_ICONWARNING);
+		m_Port.m_SerialComm.DispError();
 		return;
 	}
 
@@ -339,7 +340,7 @@ void  CFileView::DumpAllItem()
 
 	m_wndFileView.GetItemImage(SelItem, nImage, nSelectedImage);
 
-	if (nImage == 0) //Folder 인 경우..
+	if (nImage == IMAGE_ICON_FOLDER) //Folder 인 경우..
 	{
 		current = SelItem;
 		CFolderPickerDialog dlg(NULL, OFN_EXPLORER);
@@ -374,6 +375,7 @@ void  CFileView::DumpAllItem()
 
 		SaveJobFinished = FALSE;
 		pThreadDumpingPopup = ::AfxBeginThread(ThreadDumpingPopup, this, THREAD_PRIORITY_LOWEST);
+		g_PopUpDlgEvent.Lock();
 
 		do
 		{
@@ -422,9 +424,13 @@ void  CFileView::DumpAllItem()
 
 			}
 			//////////////////////////////
+			if (HndDumpingPopupDlg)
+				::PostMessage(HndDumpingPopupDlg, _PROGRESS_UPDATE_, strFolderList.GetSize(), 0);
 		} while (strFolderList.GetSize());
 
 	}// 폴더인경우..
+	if (HndDumpingPopupDlg)
+		::PostMessage(HndDumpingPopupDlg, _PROGRESS_CLOSE_, 0, 0);
 
 	SaveJobFinished = TRUE;
 
@@ -462,8 +468,6 @@ void CFileView::OnSaveAllItemToPc()
 	OnSaveToPc(TRUE);
 }
 
-
-
 void CFileView::OnSaveToPc(BOOL bAll_Item)
 {
 	// TODO: 여기에 명령 처리기 코드를 추가합니다.
@@ -484,13 +488,11 @@ void CFileView::OnSaveToPc(BOOL bAll_Item)
 		SelItem = m_wndFileView.GetRootItem();
 	else
 		SelItem = m_wndFileView.GetSelectedItem();
-
 	if (!m_Port.m_SerialComm.GetOpenFlag())
 	{
-		AfxMessageBox("Comport is not ppened yet. First Connect Comport!", MB_ICONWARNING);
+		m_Port.m_SerialComm.DispError();
 		return;
 	}
-	
 	
 	strFolderList.RemoveAll();
 	strFileList.RemoveAll();
@@ -498,17 +500,23 @@ void CFileView::OnSaveToPc(BOOL bAll_Item)
 	strFailedList.RemoveAll();
 	nSavedFile = 0;
 	nSavedFolder = 0;
-
+	SaveJobFinished = FALSE;
+	bCanceledByUser = FALSE;
 	m_wndFileView.GetItemImage(SelItem, nImage, nSelectedImage);
 
-	if (nImage == 0) //Folder 인 경우..
+	if (nImage == IMAGE_ICON_FOLDER) //Folder 인 경우..
 	{
 		current = SelItem;
-		CFolderPickerDialog dlg(NULL, OFN_EXPLORER);
+
+		LPCTSTR lpszTitle = _T("Select folder for saving EFS items");
+		UINT	uFlags = BIF_RETURNONLYFSDIRS | BIF_USENEWUI;
+		CFolderDialog dlg(lpszTitle, PrevFolder, this, uFlags);
+
 		if (IDOK != dlg.DoModal())
 			return;
 
-		selPcPath = dlg.GetPathName();
+		selPcPath = dlg.GetFolderPath();
+		PrevFolder = selPcPath;
 
 		SelectPath = m_wndFileView.GetItemText(current);
 		SelectPath.Remove('/');
@@ -536,13 +544,18 @@ void CFileView::OnSaveToPc(BOOL bAll_Item)
 
 		SaveJobFinished = FALSE;
 		bCanceledByUser = FALSE;
+
 		pThreadDumpingPopup = ::AfxBeginThread(ThreadDumpingPopup, this, THREAD_PRIORITY_LOWEST);
+		g_PopUpDlgEvent.Lock();
 
 		do
 		{
 			g_usercancel_cs.Lock();
 			if (bCanceledByUser)
+			{
+				g_usercancel_cs.Unlock();
 				break;
+			}
 			g_usercancel_cs.Unlock();
 
 			searchPath = strFolderList[strFolderList.GetCount() - 1];
@@ -590,10 +603,14 @@ void CFileView::OnSaveToPc(BOOL bAll_Item)
 
 			}
 			//////////////////////////////
+			if (HndDumpingPopupDlg)
+				::PostMessage(HndDumpingPopupDlg, _PROGRESS_UPDATE_, strFolderList.GetSize(), 0);
 		} while (strFolderList.GetSize());
+		if (HndDumpingPopupDlg)
+			::PostMessage(HndDumpingPopupDlg, _PROGRESS_CLOSE_, strFolderList.GetSize(), 0);
 
 	}// 폴더인경우..
-	else if (nImage == 2) //File 인 경우
+	else if (nImage == IMAGE_ICON_FILE) //File 인 경우
 	{
 
 		SelectPath = m_wndFileView.GetItemText(SelItem);
@@ -628,6 +645,9 @@ void CFileView::OnSaveToPc(BOOL bAll_Item)
 		{
 			SaveJobFinished = FALSE;
 			pThreadDumpingPopup = ::AfxBeginThread(ThreadDumpingPopup, this, THREAD_PRIORITY_LOWEST);
+			g_PopUpDlgEvent.Lock();
+			if(HndDumpingPopupDlg)
+				::PostMessage(HndDumpingPopupDlg, _PROGRESS_UPDATE_,100, 0);
 		}
 
 		
@@ -642,7 +662,7 @@ void CFileView::OnSaveToPc(BOOL bAll_Item)
 		}
 	}
 #if 0
-	else if (nImage == 3) //Prohibited Folder 인 경우
+	else if (nImage == IMAGE_ICON_PROHIBITED_DIR) //Prohibited Folder 인 경우
 	{
 		StrTemp.Format("No permission to access to %s!", m_wndFileView.GetItemText(current));
 		AfxMessageBox(StrTemp, MB_ICONWARNING);
@@ -710,21 +730,12 @@ BOOL CFileView::GetFileRawData(CString CurPath, CString SaveToPcPath)
 	int nRet = 0;
 	CString Cresult, Ctemp;
 	CFile helpfile;
-	int len;
-	char *help_buf;
 	uint32 seq_num = 0;
 	CString CStrResult;
 	CFile f;
-	int i;
 	CArchive *ar = NULL;
 	uint32 fd;
 	uint32 offset;
-
-	fd = m_wndFileView.OpenFileHander(CurPath, O_RDONLY);
-	if (fd == -1)
-		return FALSE;
-
-	offset = 0;
 
 	if (!f.Open(SaveToPcPath, CFile::modeCreate | CFile::modeWrite))
 	{
@@ -733,6 +744,15 @@ BOOL CFileView::GetFileRawData(CString CurPath, CString SaveToPcPath)
 		AfxMessageBox(msg);
 		return FALSE;
 	}
+
+	fd = m_wndFileView.OpenFileHander(CurPath, O_RDONLY);
+	if (fd == -1)
+	{
+		f.Close();
+		return FALSE;
+	}
+
+	offset = 0;
 	ar = new CArchive(&f, CArchive::store);
 
 	do {
@@ -746,7 +766,7 @@ BOOL CFileView::GetFileRawData(CString CurPath, CString SaveToPcPath)
 		int pkt_len = sizeof(efs2_diag_read_req_type);
 		memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+		nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 		if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 		{
@@ -788,7 +808,7 @@ BOOL CFileView::GetFileRawData(CString CurPath, CString SaveToPcPath)
 
 	memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F)
@@ -829,7 +849,7 @@ BOOL CFileView::GetFileRawData(CString CurPath, CString SaveToPcPath)
 
 				memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-				nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+				nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 
 				if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F)
@@ -877,13 +897,10 @@ void CFileView::OnDeleteDirFile()
 	HTREEITEM current = m_wndFileView.GetSelectedItem();
 	HTREEITEM selitem;
 	HTREEITEM selitemparent;
-	int pkt_len;
-	int nRet;
 	int DataAddress;
-
 	if (!m_Port.m_SerialComm.GetOpenFlag())
 	{
-		AfxMessageBox("Comport is not ppened yet. First Connect Comport!", MB_ICONWARNING);
+		m_Port.m_SerialComm.DispError();
 		return;
 	}
 
@@ -911,7 +928,7 @@ void CFileView::OnDeleteDirFile()
 
 	selitemparent = m_wndFileView.GetParentItem(selitem);
 
-	if (nImage == 0) //Folder 인 경우..
+	if (nImage == IMAGE_ICON_FOLDER) //Folder 인 경우..
 	{
 
 		strFolderList.Add(fullpath);
@@ -951,7 +968,7 @@ void CFileView::OnDeleteDirFile()
 		m_wndFileView.DeleteItem(selitem);
 		m_wndFileView.SelectItem(selitemparent);
 	}
-	else if (nImage == 2) //File 인 경우
+	else if (nImage == IMAGE_ICON_FILE) //File 인 경우
 	{
 		if (FALSE == RemoveFile(fullpath, selitem))
 			strFailedList.Add(fullpath);
@@ -987,7 +1004,7 @@ BOOL CFileView::RemoveFile(CString filePath, HTREEITEM selitem)
 	StrCpy(Request.efs2_req.unlink.path, filePath);
 	pkt_len = FPOS(efs2_diag_unlink_req_type, path) + filePath.GetLength()+1;//  sizeof(efs2_diag_unlink_req_type);
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
@@ -1031,7 +1048,7 @@ BOOL CFileView::RemoveFile(CString filePath, HTREEITEM selitem)
 
 	memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F)
@@ -1067,7 +1084,7 @@ BOOL CFileView::RemoveFolder(CString efsPath, HTREEITEM selitem)
 	pkt_len = FPOS(efs2_diag_unlink_req_type, path) + efsPath.GetLength()+1;//sizeof(efs2_diag_rmdir_req_type);
 
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 	{
@@ -1102,7 +1119,7 @@ BOOL CFileView::RemoveFolder(CString efsPath, HTREEITEM selitem)
 
 	memset(&Response, 0x00, sizeof(diag_rsp_type));
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_FS_OP_F)
@@ -1149,8 +1166,6 @@ UINT ThreadScanningPopup(LPVOID pParam)
 void CFileView::OnExplorerRename()
 {
 	// TODO: 여기에 명령 처리기 코드를 추가합니다.
-	int pkt_len;
-	int nRet;
 	CString PreFixPath;
 	CString TmpOldFullPath;
 	CString TmpNewFullPath;
@@ -1175,7 +1190,6 @@ void CFileView::OnExplorerNewDir()
 	HTREEITEM newitem;
 	int i;
 	int j = 0;
-	int numItem;
 	CStringArray strFolderList, strFileList, strLinkList;
 	boolean bMatched;
 
@@ -1185,7 +1199,7 @@ void CFileView::OnExplorerNewDir()
 	HTREEITEM selitem = m_wndFileView.GetSelectedItem();
 	m_wndFileView.GetItemImage(selitem, nImage, nSelectedImage);
 
-	if (nImage == 0) //Folder 인 경우..
+	if (nImage == IMAGE_ICON_FOLDER) //Folder 인 경우..
 		ParentItem = selitem;
 	else
 		ParentItem = m_wndFileView.GetParentItem(selitem);
@@ -1215,12 +1229,12 @@ void CFileView::OnExplorerNewDir()
 	{
 		HTREEITEM hKid = m_wndFileView.GetChildItem(ParentItem);
 		m_wndFileView.GetItemImage(hKid, nImage, nSelectedImage);
-		if (nImage == 0) //Folder 인 경우..
+		if (nImage == IMAGE_ICON_FOLDER) //Folder 인 경우..
 			strFolderList.Add(m_wndFileView.GetItemText(hKid));
 		while (hKid = m_wndFileView.GetNextSiblingItem(hKid))
 		{
 			m_wndFileView.GetItemImage(hKid, nImage, nSelectedImage);
-			if (nImage == 0) //Folder 인 경우..
+			if (nImage == IMAGE_ICON_FOLDER) //Folder 인 경우..
 				strFolderList.Add(m_wndFileView.GetItemText(hKid));
 			//kidcount++;
 		}
@@ -1253,7 +1267,7 @@ void CFileView::OnExplorerNewDir()
 	StrCpy(Request.efs2_req.mkdir.path, TargetPath);
 	pkt_len = FPOS(efs2_diag_mkdir_req_type, path) + TargetPath.GetLength()+1;// sizeof(efs2_diag_mkdir_req_type);
 
-	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(&Request, &Response, pkt_len, 1000, FALSE);
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 	{
@@ -1302,7 +1316,6 @@ void CFileView::OnExplorerNewFile()
 	HTREEITEM newitem;
 	int i;
 	int j = 0;
-	int numItem;
 	CStringArray strFileList;
 	boolean bMatched;
 
@@ -1319,7 +1332,7 @@ void CFileView::OnExplorerNewFile()
 
 	m_wndFileView.GetItemImage(selitem, nImage, nSelectedImage);
 
-	if (nImage == 0) //Folder 인 경우..
+	if (nImage == IMAGE_ICON_FOLDER) //Folder 인 경우..
 		ParentItem = selitem;
 	else
 		ParentItem = m_wndFileView.GetParentItem(selitem);
@@ -1349,12 +1362,12 @@ void CFileView::OnExplorerNewFile()
 	{
 		HTREEITEM hKid = m_wndFileView.GetChildItem(ParentItem);
 		m_wndFileView.GetItemImage(hKid, nImage, nSelectedImage);
-		if (nImage == 2) //File 인 경우..
+		if (nImage == IMAGE_ICON_FOLDER) //File 인 경우..
 			strFileList.Add(m_wndFileView.GetItemText(hKid));
 		while (hKid = m_wndFileView.GetNextSiblingItem(hKid))
 		{
 			m_wndFileView.GetItemImage(hKid, nImage, nSelectedImage);
-			if (nImage == 2) //File 인 경우..
+			if (nImage == IMAGE_ICON_FOLDER) //File 인 경우..
 				strFileList.Add(m_wndFileView.GetItemText(hKid));
 			//kidcount++;
 		}
@@ -1394,7 +1407,7 @@ void CFileView::OnExplorerNewFile()
 	
 	pkt_len = buf_len;
 
-	nRet = m_Port.AsyncTxRx(pRequest, &Response, pkt_len, 3000, FALSE);
+	nRet = m_Port.AsyncTxRx(pRequest, &Response, pkt_len, 1000, FALSE);
 
 	if (nRet != RX_ACK || Response.cmd_code != DIAG_SUBSYS_CMD_F)
 	{
@@ -1414,7 +1427,6 @@ void CFileView::OnExplorerNewFile()
 		pProperty->mtime = 0;
 		pProperty->ctime = 0;
 		m_wndFileView.SetItemData(newitem, (DWORD_PTR)pProperty);
-
 		m_wndFileView.EnsureVisible(newitem);
 //
 		m_wndFileView.SelectItem(newitem);
@@ -1461,7 +1473,7 @@ void CFileView::OnExpandAll()
 		while (hSub)
 		{
 			m_wndFileView.GetItemImage(hSub, nImage, nSelectedImage);
-			if (nImage == 0) //Folder 인 경우..
+			if (nImage == IMAGE_ICON_FOLDER) //Folder 인 경우..
 			{
 				m_wndFileView.m_Hitem_FindedFolderList.Add(hSub); //ProhibitFolder and Bland Folder should be skipped...
 			}
@@ -1484,10 +1496,10 @@ void CFileView::OnScanDevice()
 	CString strtemp;
 	HWND hwd;
 	BYTE Data = 0;
-
+	
 	//g_scan_cs.Lock();
 //	gscan_mutex.Lock();
-	gscan_event.Lock();
+//	gscan_event.Lock();
 	if (!m_Port.m_SerialComm.GetOpenFlag())
 	{
 		CComPortDlg dlg;
@@ -1495,7 +1507,7 @@ void CFileView::OnScanDevice()
 		if (IDOK == dlg.DoModal())
 		{
 			if (!m_Port.m_SerialComm.GetOpenFlag())
-				AfxMessageBox("Port is not opened!, First open port!", MB_ICONWARNING);
+				m_Port.m_SerialComm.DispError();
 		}
 	}
 
@@ -1541,13 +1553,13 @@ void CFileView::OnScanDevice()
 
 	efsexplorerview->m_HEdit.SetData(&Data, 0);
 	efsexplorerview->OnChangeTabName(" ");
-
 	ScanningJobFinished = FALSE;
 	m_wndFileView.strFailedList.RemoveAll();
+	HndScannPopupDlg = NULL;
 	pThreadScanningingPopup = ::AfxBeginThread(ThreadScanningPopup, this, THREAD_PRIORITY_LOWEST);
+	g_PopUpDlgEvent.Lock();
 	m_wndFileView.m_Hitem_FindedFolderList.RemoveAll();
 	m_wndFileView.m_Hitem_FindedFolderList.Add(hRoot); //m_Hitem_FindedFolderList will be filled..
-
 	do
 	{
 		index = m_wndFileView.m_Hitem_FindedFolderList.GetCount() - 1;
@@ -1555,9 +1567,12 @@ void CFileView::OnScanDevice()
 		m_wndFileView.m_Hitem_FindedFolderList.RemoveAt(index);
 		//m_wndFileView.Expand(hItem, TVE_EXPAND);
 		m_wndFileView.CreateChildTree(hItem);
+		if(HndScannPopupDlg)
+			::PostMessage(HndScannPopupDlg, _PROGRESS_UPDATE_, m_wndFileView.m_Hitem_FindedFolderList.GetCount(), NULL);
 	} while (m_wndFileView.m_Hitem_FindedFolderList.GetCount());
+	if (HndScannPopupDlg)
+		::PostMessage(HndScannPopupDlg, _PROGRESS_CLOSE_, 0, NULL);
 
-	m_wndFileView.SelectItem(hRoot);
 	m_wndFileView.Expand(hRoot, TVE_EXPAND);
 	m_wndFileView.EnsureVisible(hRoot);
 
@@ -1575,18 +1590,16 @@ void CFileView::OnScanDevice()
 	}
 	//g_scan_cs.Unlock();	
 	//gscan_mutex.Unlock();
-	gscan_event.SetEvent();
+	//gscan_event.SetEvent();
+	
 }
 
 void CFileView::OnFindItem()
 {
 	// TODO: 여기에 명령 처리기 코드를 추가합니다.
 	HTREEITEM hRoot;
-	HTREEITEM hItem;
 	HWND hwd;
-	int index;
 	CString strtemp;
-
 	if (!m_Port.m_SerialComm.GetOpenFlag())
 	{
 		CComPortDlg dlg;
@@ -1661,12 +1674,12 @@ HTREEITEM CFileView::FindItem(const CString& name, CTreeCtrl& tree, HTREEITEM hR
 		m_wndFileView.GetItemImage(hRoot, nImage, nSelectedImage);
 		if (!bIncludeFolder)
 		{
-			if(nImage != 0 && nImage != 3) // Folder or Prohibited Folder
+			if(nImage != IMAGE_ICON_FOLDER && nImage != IMAGE_ICON_PROHIBITED_DIR) // Folder or Prohibited Folder
 				pFindResultDlg[mActiveDlgIndex]->InsertItemWithHITEM(hRoot); // 찾으면 List 에 추가한다..
 		}
 		else if(!bIncludeFile)
 		{
-			if (nImage == 0 || nImage == 3) // Folder or Prohibited Folder
+			if (nImage == IMAGE_ICON_FOLDER || nImage == IMAGE_ICON_PROHIBITED_DIR) // Folder or Prohibited Folder
 				pFindResultDlg[mActiveDlgIndex]->InsertItemWithHITEM(hRoot); // 찾으면 List 에 추가한다..
 		}
 		else
@@ -1710,3 +1723,5 @@ BOOL CFileView::PreTranslateMessage(MSG* pMsg)
 	if (::TranslateAccelerator(this->m_hWnd, m_accelerators_key, pMsg)) return TRUE;
 	return CDockablePane::PreTranslateMessage(pMsg);
 }
+
+
